@@ -1,0 +1,3 @@
+[submodule "jersey-rect/third_party/jersey-number-pipeline"]
+	path = jersey-rect/third_party/jersey-number-pipeline
+	url = https://github.com/mkoshkina/jersey-number-pipeline
