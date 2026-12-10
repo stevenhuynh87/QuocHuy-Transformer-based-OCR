@@ -1,0 +1,45 @@
+============================= test session starts =============================
+platform win32 -- Python 3.9.23, pytest-8.4.2, pluggy-1.6.0 -- C:\Users\PC\miniforge3\envs\parseq2\python.exe
+cachedir: .pytest_cache
+rootdir: E:\ocr-github\jersey-rect
+configfile: pyproject.toml
+testpaths: tests
+plugins: hydra-core-1.3.2
+collecting ... collected 34 items
+
+tests/test_metrics.py::test_perfect_prediction PASSED                    [  2%]
+tests/test_metrics.py::test_illegible_is_a_class PASSED                  [  5%]
+tests/test_metrics.py::test_missing_prediction_counts_as_illegible PASSED [  8%]
+tests/test_metrics.py::test_extra_ids_ignored_and_key_types PASSED       [ 11%]
+tests/test_metrics.py::test_leading_zero_is_same_number PASSED           [ 14%]
+tests/test_metrics.py::test_non_integer_prediction_rejected PASSED       [ 17%]
+tests/test_metrics.py::test_empty_gt_rejected PASSED                     [ 20%]
+tests/test_metrics.py::test_align_order_and_vector PASSED                [ 23%]
+tests/test_metrics.py::test_report_breakdown PASSED                      [ 26%]
+tests/test_metrics.py::test_frame_accuracy_weak_labels PASSED            [ 29%]
+tests/test_metrics.py::test_frame_accuracy_no_frames PASSED              [ 32%]
+tests/test_metrics.py::test_image_accuracy PASSED                        [ 35%]
+tests/test_metrics.py::test_majority_vote PASSED                         [ 38%]
+tests/test_metrics.py::test_majority_vote_weights_and_ties PASSED        [ 41%]
+tests/test_metrics.py::test_oracle_accuracy PASSED                       [ 44%]
+tests/test_metrics.py::test_oracle_bounds_majority PASSED                [ 47%]
+tests/test_metrics.py::test_bootstrap_ci_contains_mean_and_is_deterministic PASSED [ 50%]
+tests/test_metrics.py::test_bootstrap_ci_degenerate PASSED               [ 52%]
+tests/test_metrics.py::test_paired_bootstrap PASSED                      [ 55%]
+tests/test_metrics.py::test_mcnemar_exact PASSED                         [ 58%]
+tests/test_metrics.py::test_mcnemar_large_n_no_overflow PASSED           [ 61%]
+tests/test_seed.py::test_same_seed_same_numbers PASSED                   [ 64%]
+tests/test_seed.py::test_different_seed_different_numbers PASSED         [ 67%]
+tests/test_seed.py::test_returns_seed_and_sets_deterministic_flags PASSED [ 70%]
+tests/test_seed.py::test_generator_shuffle_is_reproducible PASSED        [ 73%]
+tests/test_seed.py::test_same_seed_same_numbers_cuda PASSED              [ 76%]
+tests/test_soccernet_jersey.py::test_list_tracklets_skips_junk_and_sorts PASSED [ 79%]
+tests/test_soccernet_jersey.py::test_missing_tracklet_dir_raises PASSED  [ 82%]
+tests/test_soccernet_jersey.py::test_val_split_disjoint_stratified_deterministic PASSED [ 85%]
+tests/test_soccernet_jersey.py::test_assert_disjoint PASSED              [ 88%]
+tests/test_soccernet_jersey.py::test_dataset_frame_and_tracklet_modes PASSED [ 91%]
+tests/test_soccernet_jersey.py::test_val_requires_split_file PASSED      [ 94%]
+tests/test_soccernet_jersey.py::test_sample_evenly PASSED                [ 97%]
+tests/test_soccernet_jersey.py::test_committed_split_is_clean PASSED     [100%]
+
+============================= 34 passed in 2.13s ==============================
