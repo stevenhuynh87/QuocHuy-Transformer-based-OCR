@@ -1,0 +1,6 @@
+﻿Python:  3.9.23 (Windows 10)
+PyTorch: 1.13.1+cu117
+CUDA (PyTorch build): 11.7
+cuDNN:   8500
+CUDA available: True, GPU count: 1
+  [0] NVIDIA GeForce RTX 3050 | compute capability 8.6 | total 6.00 GiB | free 5.04 GiB
