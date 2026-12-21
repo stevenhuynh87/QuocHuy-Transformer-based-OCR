@@ -12,6 +12,7 @@ from eval.metrics import (
     image_accuracy,
     majority_vote,
     mcnemar_exact,
+    oracle_report,
     oracle_tracklet_accuracy,
     paired_bootstrap_ci,
     tracklet_accuracy,
@@ -136,6 +137,58 @@ def test_oracle_bounds_majority() -> None:
     gt = {str(i): int(rng.integers(-1, 100)) for i in range(50)}
     frames = [(str(i), int(rng.choice([gt[str(i)], 5, -1]))) for i in range(50) for _ in range(7)]
     assert oracle_tracklet_accuracy(frames, gt) >= tracklet_accuracy(majority_vote(frames), gt)
+
+
+def test_oracle_keep_filter() -> None:
+    frames = [("0", 10), ("0", 3), ("1", 7), ("2", 5), ("3", 4)]
+    keep = [False, True, True, False, True]
+    # giữ: 0 -> {3} sai; 1 -> {7} đúng; 2 -> bị lọc hết, là -1 nên đúng; 3 -> {4} sai; 4 -> sai
+    assert oracle_tracklet_accuracy(frames, GT, keep=keep) == pytest.approx(2 / 5)
+    with pytest.raises(ValueError):
+        oracle_tracklet_accuracy(frames, GT, keep=[True])
+
+
+def test_oracle_report_splits_legible_and_illegible() -> None:
+    frames = [("0", 10), ("1", 3), ("2", -1), ("3", 8), ("4", 23)]
+    r = oracle_report(frames, GT, n_null=50)
+    assert r["oracle_legible"] == pytest.approx(2 / 3)
+    assert r["oracle_illegible"] == pytest.approx(1 / 2)
+    assert r["oracle"] == pytest.approx(3 / 5)
+    assert r["n_frames_kept"] == 5 and r["n_tracklets"] == 5
+
+
+def _toy(n_tracklets: int, n_frames: int, informative: bool, seed: int):
+    """Tracklet nhãn 0..49; mỗi frame đoán một số ngẫu nhiên trong 0..49.
+    informative=True: thêm một frame đoán đúng nhãn cho mỗi tracklet."""
+    rng = np.random.default_rng(seed)
+    gt = {str(i): int(rng.integers(0, 50)) for i in range(n_tracklets)}
+    frames = [(t, int(rng.integers(0, 50))) for t in gt for _ in range(n_frames)]
+    if informative:
+        frames += [(t, y) for t, y in gt.items()]
+    return gt, frames
+
+
+def test_oracle_null_uninformative_matches_null() -> None:
+    # 40 frame/tracklet, 50 lớp: trúng nhãn ở ít nhất một frame khá dễ dù dự đoán vô nghĩa
+    gt, frames = _toy(300, 40, informative=False, seed=0)
+    r = oracle_report(frames, gt, n_null=100, seed=0)
+    assert r["oracle_legible"] > 0.4  # oracle bị thổi phồng
+    assert abs(r["headroom_legible"]) < 0.05  # nhưng không hơn mốc null
+    assert r["oracle_legible"] <= r["null_oracle_legible_p95"] + 0.02
+
+
+def test_oracle_null_informative_beats_null() -> None:
+    gt, frames = _toy(300, 40, informative=True, seed=0)
+    r = oracle_report(frames, gt, n_null=100, seed=0)
+    assert r["oracle_legible"] == 1.0
+    assert r["headroom_legible"] > 0.3
+    assert r["oracle_legible"] > r["null_oracle_legible_p95"]
+
+
+def test_oracle_null_deterministic() -> None:
+    gt, frames = _toy(50, 10, informative=True, seed=1)
+    a = oracle_report(frames, gt, n_null=30, seed=3)
+    assert a == pytest.approx(oracle_report(frames, gt, n_null=30, seed=3), nan_ok=True)
 
 
 # ------------------------------------------------------------------ thống kê

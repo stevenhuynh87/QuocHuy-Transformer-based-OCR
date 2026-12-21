@@ -41,6 +41,7 @@ sys.path.insert(0, str(REPO))""",
     list_tracklets,
     load_gt,
     load_split,
+    make_block_val_split,
     sample_evenly,
 )
 
@@ -239,6 +240,7 @@ BALL_LIKE = {
     )
     + "\\n",
     encoding="utf-8",
+    newline="\\n",
 )
 rng = random.Random(2)
 sm_tl = [t for t in T["train"] if t.tid in set(BALL_LIKE["train"])]
@@ -316,33 +318,126 @@ fig.savefig(PRIV / "S03_samples_train.png")
 plt.close(fig)
 print("saved", PRIV / "S03_samples_train.png")""",
     ),
-    ("md", "## 4. Val split by tracklet (`data/splits/soccernet_val_seed0.json`)"),
+    (
+        "md",
+        """## 4. Are tracklet ids ordered by clip / match?
+
+SoccerNet gives no match id. If ids follow clip order, a random tracklet-level val split puts
+tracklets of the same clip (same players, same camera) in both train and val. Two checks:
+(a) spacing between ball tracklets (each tracking clip has one ball), (b) colour-histogram
+similarity between tracklets as a function of id gap.""",
+    ),
     (
         "code",
-        """sp = load_split(REPO / "data" / "splits" / "soccernet_val_seed0.json")
-assert_disjoint(sp["train"], sp["val"])
-assert set(sp["train"]) | set(sp["val"]) == set(GT["train"]), (
-    "split must cover original train"
-)
-lens = {t.tid: len(t) for t in T["train"]}
-for part in ("train", "val"):
-    labs = [GT["train"][i] for i in sp[part]]
+        """ball = {
+    s: [int(i) for i in BALL_LIKE[s] if GT[s][i] in (1, 2)] for s in ("train", "test")
+}
+for s, b in ball.items():
+    d = np.diff(b)
     print(
-        part,
-        len(labs),
-        "tracklets,",
-        sum(lens[i] for i in sp[part]),
-        "frames, -1 =",
-        pct(sum(y == -1 for y in labs), len(labs)),
-        ", classes =",
-        len({y for y in labs if y != -1}),
+        f"{s}: {len(b)} ball tracklets, id gap median {np.median(d):.0f} "
+        f"(p10 {np.percentile(d, 10):.0f}, p90 {np.percentile(d, 90):.0f})"
     )
-val_cls = {GT["train"][i] for i in sp["val"]} - {-1}
-tr_cls = {GT["train"][i] for i in sp["train"]} - {-1}
-print("val-only classes:", sorted(val_cls - tr_cls))
-print("train-only classes:", sorted(tr_cls - val_cls))""",
+
+
+def colour_hist(t, k=4):
+    h = np.zeros(512)
+    for p in sample_evenly(t.frames, k):
+        a = (np.asarray(Image.open(p).convert("RGB")) // 32).reshape(-1, 3)
+        h += np.bincount(a[:, 0] * 64 + a[:, 1] * 8 + a[:, 2], minlength=512)
+    return np.sqrt(h / h.sum())  # Hellinger: dot product = Bhattacharyya coefficient
+
+
+HIST, SIM = {}, {}
+for s in ("train", "test"):
+    tl = sorted(T[s], key=lambda t: int(t.tid))
+    HIST[s] = (np.array([colour_hist(t) for t in tl]), [t.tid for t in tl])
+    F = HIST[s][0]
+    SIM[s] = F @ F.T
+    n = len(F)
+    rng = np.random.default_rng(0)
+    r = rng.integers(0, n, (20000, 2))
+    r = r[r[:, 0] != r[:, 1]]
+    gaps = (1, 2, 5, 10, 50, 200)
+    row = {g: SIM[s][np.arange(n - g), np.arange(g, n)].mean() for g in gaps}
+    print(
+        s,
+        "mean similarity by id gap:",
+        {g: round(float(v), 3) for g, v in row.items()},
+        "| random pairs:",
+        round(float(SIM[s][r[:, 0], r[:, 1]].mean()), 3),
+    )""",
     ),
-    ("md", "## 5. Hockey (Koshkina & Elder)"),
+    (
+        "md",
+        """## 5. Val split (`data/splits/`)
+
+v0.1 used a label-stratified split at tracklet level. Since ids follow clip order (section 4),
+v0.2 uses contiguous blocks of 100 ids (`make_block_val_split`, seed 0). Leakage proxy: for each
+val tracklet, the highest colour similarity to any train tracklet, and the share above 0.95
+(near-duplicate: same kit, same pitch, same camera).""",
+    ),
+    (
+        "code",
+        """F, ids = HIST["train"]
+pos = {t: i for i, t in enumerate(ids)}
+lens = {t.tid: len(t) for t in T["train"]}
+for name in ("soccernet_val_seed0.json", "soccernet_val_block100_seed0.json"):
+    sp = load_split(REPO / "data" / "splits" / name)
+    assert_disjoint(sp["train"], sp["val"])
+    assert set(sp["train"]) | set(sp["val"]) == set(GT["train"]), "split must cover train"
+    print(name)
+    for part in ("train", "val"):
+        labs = [GT["train"][i] for i in sp[part]]
+        print(
+            "  ",
+            part,
+            len(labs),
+            "tracklets,",
+            sum(lens[i] for i in sp[part]),
+            "frames, -1 =",
+            pct(sum(y == -1 for y in labs), len(labs)),
+            ", classes =",
+            len({y for y in labs if y != -1}),
+        )
+    val_cls = {GT["train"][i] for i in sp["val"]} - {-1}
+    tr_cls = {GT["train"][i] for i in sp["train"]} - {-1}
+    v = [pos[i] for i in sp["val"]]
+    tr = [pos[i] for i in sp["train"]]
+    nn = SIM["train"][np.ix_(v, tr)].max(1)
+    print(
+        "   val-only classes:",
+        sorted(val_cls - tr_cls),
+        "| train-only classes:",
+        sorted(tr_cls - val_cls),
+    )
+    print(
+        f"   val->train nearest similarity: mean {nn.mean():.3f}, "
+        f"share > 0.95: {pct((nn > 0.95).sum(), len(nn))}"
+    )""",
+    ),
+    (
+        "md",
+        """Choice of block size (fixed before any model run; uses only labels and colour similarity).
+Larger blocks lower the near-duplicate share but val loses classes.""",
+    ),
+    (
+        "code",
+        """for b in (25, 50, 100, 143, 285):
+    for seed in (0, 1, 2):
+        tr_ids, va_ids = make_block_val_split(GT["train"], block_size=b, seed=seed)
+        v = [pos[i] for i in va_ids]
+        tr = [pos[i] for i in tr_ids]
+        nn = SIM["train"][np.ix_(v, tr)].max(1)
+        va_cls = {GT["train"][i] for i in va_ids} - {-1}
+        tr_cls = {GT["train"][i] for i in tr_ids} - {-1}
+        print(
+            f"block {b:3d} seed {seed}: val {len(va_ids)}, share > 0.95 "
+            f"{pct((nn > 0.95).sum(), len(nn))}, val classes {len(va_cls)}, "
+            f"train-only classes {len(tr_cls - va_cls)}"
+        )""",
+    ),
+    ("md", "## 6. Hockey (Koshkina & Elder)"),
     (
         "code",
         """def read_gt_txt(p):
@@ -427,7 +522,7 @@ for s in ("train", "test"):
     ),
     (
         "md",
-        """## 6. Notes
+        """## 7. Notes
 
 Findings: `reports/S03_eda.md`. Protocol: `docs/protocol.md`.""",
     ),

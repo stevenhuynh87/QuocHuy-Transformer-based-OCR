@@ -6,10 +6,10 @@
 
 ## Kết quả
 
-- [x] `docs/protocol.md` v0.1: metric, nhãn −1, cách tách val, frame accuracy, thống kê; **chờ TS xác nhận** (mục 10 của protocol)
-- [x] `data/soccernet_jersey.py`: chế độ frame và tracklet; tách val theo tracklet, phân tầng theo nhãn (1.142 / 285); kiểm tra không rò rỉ mỗi lần đọc split
+- [x] `docs/protocol.md` v0.2 (sửa theo góp ý PR #30): metric, nhãn −1, cách tách val, frame accuracy, oracle, thống kê; **chờ thầy xác nhận** (mục 10 của protocol)
+- [x] `data/soccernet_jersey.py`: chế độ frame và tracklet; tách val theo khối 100 id liên tiếp (1.127 / 300, protocol v0.2); kiểm tra không rò rỉ mỗi lần đọc split
 - [x] `eval/metrics.py`: tracklet accuracy, báo cáo lỗi chi tiết, frame accuracy, oracle, majority vote, bootstrap CI, McNemar
-- [x] Test: 34 test pass (`pytest`, môi trường `parseq2`), gồm 21 test metric tính tay và 8 test loader trên dataset giả
+- [x] Test: 42 test pass (`reports/logs/S03_pytest.txt`), gồm 26 test metric, 11 test loader (dataset giả và file split đã commit) và 5 test seed
 - [x] Note R07, R08, R39
 
 ## 1. SoccerNet: quy mô và nhãn
@@ -56,14 +56,20 @@ Tỷ lệ −1 giảm rõ khi crop lớn lên (chia theo tứ phân vị chiều
 
 Train cho cùng xu hướng (53,9% → 12,8%). Độ phân giải là yếu tố chính quyết định đọc được hay không. Điều này ủng hộ việc đánh giá H3 theo nhóm độ phân giải (protocol mục 5.2), và cảnh báo: crop cao ~100 px phải phóng lên 256×192 cho ViTPose (R39), chưa biết pose còn ổn không (đo ở S08).
 
-## 4. Tách val
+## 4. Thứ tự id và tách val (cập nhật 20/12/2026, protocol v0.2)
 
-| | Tracklet | Frame | −1 | Số lớp |
-|---|---:|---:|---:|---:|
-| train (sau tách) | 1.142 | 583.977 | 28,2% | 44 |
-| val | 285 | 149.024 | 28,4% | 37 |
+**Id tracklet đi theo thứ tự clip.** SoccerNet không cho id trận, nhưng:
+- Mỗi clip tracking có một tracklet quả bóng. Các tracklet bóng (nhãn 1 hoặc 2, đường chéo < 40 px) cách nhau median 22 id ở cả train (70 tracklet) và test (57 tracklet), nên khoảng 22 id liên tiếp là một clip.
+- Độ giống histogram màu giữa hai tracklet giảm dần theo khoảng cách id (train): 0,80 (cách 1 id) → 0,75 (10) → 0,71 (50) → 0,64 (200), so với 0,59 cho cặp ngẫu nhiên. Test cho cùng xu hướng.
 
-Mọi lớp ở val đều có ở train; 7 lớp hiếm (13, 32, 35, 38, 56, 75, 93) chỉ nằm ở train. Hạn chế: không có id trận nên cùng cầu thủ có thể có tracklet ở cả train và val; val chỉ dùng để chọn cấu hình.
+Vì vậy tách val ngẫu nhiên theo tracklet (v0.1) đặt tracklet cùng clip, cùng cầu thủ, cùng camera ở cả train và val. Protocol v0.2 tách theo khối 100 id liên tiếp (seed 0):
+
+| Split | Train | Val | −1 ở val | Lớp ở val | Val có tracklet train gần trùng (độ giống > 0,95) |
+|---|---:|---:|---:|---:|---:|
+| v0.1 phân tầng theo nhãn | 1.142 | 285 | 28,4% | 37 | 68,8% |
+| **v0.2 khối 100 id** | **1.127** | **300** | 26,0% | 35 | **38,0%** |
+
+Mọi lớp ở val v0.2 đều có ở train. Độ giống màu chỉ là thước đo thô (hai trận có cùng màu áo cũng giống nhau), nên val v0.2 vẫn có thể lạc quan; S04 đo chênh lệch accuracy giữa val và test.
 
 ## 5. Hockey
 
@@ -82,7 +88,8 @@ Mọi lớp ở val đều có ở train; 7 lớp hiếm (13, 32, 35, 38, 56, 75
 
 - Metric chính khớp cách chấm của SoccerNet (R08) và code của R06: −1 là một lớp, thiếu dự đoán tính −1, so theo số nguyên.
 - Frame accuracy dùng label yếu (mỗi frame mượn nhãn tracklet), chỉ trên tracklet có số; là cận dưới, chỉ để so nội bộ.
-- Có sẵn oracle-frame accuracy cho G1, bootstrap theo cặp và McNemar cho G2.
+- Oracle-frame accuracy cho G1 (v0.2): chỉ tính trên frame qua legibility filter, so với mốc null (xáo trộn dự đoán giữa các tracklet), báo riêng tracklet có số và −1 (`oracle_report`).
+- Bootstrap theo cặp và McNemar cho G2.
 
 ## Phát hiện so với plan
 
@@ -92,4 +99,4 @@ Mọi lớp ở val đều có ở train; 7 lớp hiếm (13, 32, 35, 38, 56, 75
 
 ## Cần thầy review
 
-Các câu hỏi ở `docs/protocol.md` mục 10, quan trọng nhất: (1) cách tách val, (2) cách xử lý tracklet quả bóng.
+Hai điểm ở `docs/protocol.md` mục 10: định nghĩa oracle mới và việc đổi sang split theo khối id.

@@ -128,12 +128,99 @@ def majority_vote(
     return out
 
 
-def oracle_tracklet_accuracy(frame_preds: Iterable[tuple[str, int]], gt: Mapping) -> float:
-    gtn = {str(k): _norm(v) for k, v in gt.items()}
+def _oracle_hits(
+    tids: Sequence[str], preds: Sequence[int], gtn: Mapping[str, int]
+) -> dict[str, bool]:
+    """Tracklet có số: đúng nếu có frame (đã lọc) đoán đúng số.
+    Tracklet -1: đúng nếu không còn frame nào sau khi lọc, hoặc có frame đoán -1."""
     found: dict[str, set[int]] = defaultdict(set)
-    for tid, pred in frame_preds:
-        found[str(tid)].add(_norm(pred))
-    return float(np.mean([gtn[k] in found.get(k, set()) for k in gtn]))
+    for tid, pred in zip(tids, preds, strict=True):
+        found[tid].add(pred)
+    hits = {}
+    for k, y in gtn.items():
+        f = found.get(k)
+        hits[k] = (not f or ILLEGIBLE in f) if y == ILLEGIBLE else (f is not None and y in f)
+    return hits
+
+
+def _prepare_frames(
+    frame_preds: Iterable[tuple[str, int]], keep: Iterable[bool] | None, gtn: Mapping[str, int]
+) -> tuple[list[str], np.ndarray]:
+    fp = [(str(t), _norm(p)) for t, p in frame_preds]
+    if keep is not None:
+        k = list(keep)
+        if len(k) != len(fp):
+            raise ValueError("keep phải cùng độ dài với frame_preds")
+        fp = [x for x, m in zip(fp, k, strict=True) if m]
+    fp = [x for x in fp if x[0] in gtn]
+    return [t for t, _ in fp], np.array([p for _, p in fp], dtype=np.int64)
+
+
+def _summarize(hits: Mapping[str, bool], gtn: Mapping[str, int]) -> tuple[float, float, float]:
+    leg = [hits[k] for k, y in gtn.items() if y != ILLEGIBLE]
+    ill = [hits[k] for k, y in gtn.items() if y == ILLEGIBLE]
+    nan = float("nan")
+    return (
+        float(np.mean(list(hits.values()))),
+        float(np.mean(leg)) if leg else nan,
+        float(np.mean(ill)) if ill else nan,
+    )
+
+
+def oracle_tracklet_accuracy(
+    frame_preds: Iterable[tuple[str, int]], gt: Mapping, keep: Iterable[bool] | None = None
+) -> float:
+    """Oracle-frame accuracy trên các frame còn lại sau bộ lọc `keep` (None = giữ hết).
+    Nên dùng `oracle_report` để có thêm mốc null và tách tracklet có số / -1."""
+    gtn = {str(k): _norm(v) for k, v in gt.items()}
+    tids, preds = _prepare_frames(frame_preds, keep, gtn)
+    return _summarize(_oracle_hits(tids, preds, gtn), gtn)[0]
+
+
+def oracle_report(
+    frame_preds: Iterable[tuple[str, int]],
+    gt: Mapping,
+    keep: Iterable[bool] | None = None,
+    n_null: int = 200,
+    seed: int = 0,
+) -> dict[str, float | int]:
+    """Oracle-frame accuracy kèm mốc null (protocol mục 4.4).
+
+    - `keep`: kết quả legibility filter cho từng frame (True = giữ). Oracle chỉ xét frame giữ lại.
+    - Mốc null: xáo trộn dự đoán giữa mọi frame đã giữ (giữ nguyên số frame mỗi tracklet),
+      tính lại oracle, lặp `n_null` lần. Oracle của một bộ dự đoán không mang thông tin về
+      tracklet vẫn đạt mức null, nên phần có nghĩa là oracle - null.
+    - Báo riêng tracklet có số (`*_legible`) và tracklet -1 (`*_illegible`).
+    """
+    gtn = {str(k): _norm(v) for k, v in gt.items()}
+    if not gtn:
+        raise ValueError("Ground truth rỗng")
+    tids, preds = _prepare_frames(frame_preds, keep, gtn)
+    acc, leg, ill = _summarize(_oracle_hits(tids, preds, gtn), gtn)
+
+    rng = np.random.default_rng(seed)
+    null = (
+        np.array(
+            [
+                _summarize(_oracle_hits(tids, rng.permutation(preds), gtn), gtn)
+                for _ in range(n_null)
+            ]
+        )
+        if n_null > 0 and len(preds)
+        else np.full((1, 3), np.nan)
+    )
+    return {
+        "n_tracklets": len(gtn),
+        "n_frames_kept": len(preds),
+        "oracle": acc,
+        "oracle_legible": leg,
+        "oracle_illegible": ill,
+        "null_oracle": float(np.mean(null[:, 0])),
+        "null_oracle_legible": float(np.mean(null[:, 1])),
+        "null_oracle_illegible": float(np.mean(null[:, 2])),
+        "null_oracle_legible_p95": float(np.quantile(null[:, 1], 0.95)),
+        "headroom_legible": leg - float(np.mean(null[:, 1])),
+    }
 
 
 def bootstrap_ci(

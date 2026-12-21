@@ -8,10 +8,12 @@ from pathlib import Path
 import pytest
 
 from data.soccernet_jersey import (
+    DEFAULT_SPLIT,
     SoccerNetJersey,
     assert_disjoint,
     list_tracklets,
     load_split,
+    make_block_val_split,
     make_val_split,
     sample_evenly,
     save_split,
@@ -43,7 +45,7 @@ def test_missing_tracklet_dir_raises(fake_root: Path) -> None:
     gt = json.loads((fake_root / "train" / "train_gt.json").read_text())
     gt["99"] = 5
     (fake_root / "train" / "train_gt.json").write_text(json.dumps(gt))
-    with pytest.raises(FileNotFoundError):
+    with pytest.raises(FileNotFoundError, match=r"split 'train': 1 tracklet.*\['99'\]"):
         list_tracklets(fake_root, "train")
 
 
@@ -64,8 +66,22 @@ def test_val_split_disjoint_stratified_deterministic() -> None:
 
 def test_assert_disjoint() -> None:
     assert_disjoint(["1", "2"], ["3"])
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=r"1 tracklet.*2 \(nhóm 0 và 1\)"):
         assert_disjoint(["1", "2"], ["2"])
+
+
+def test_block_val_split_contiguous_and_deterministic() -> None:
+    labels = {str(i): i % 7 - 1 for i in range(1000)}
+    tr, va = make_block_val_split(labels, block_size=100, val_frac=0.2, seed=0)
+    assert set(tr).isdisjoint(va) and set(tr) | set(va) == set(labels)
+    assert len(va) == 200
+    # val gồm đúng 2 khối 100 id liên tiếp
+    starts = {int(i) // 100 for i in va}
+    assert len(starts) == 2 and all(int(i) // 100 in starts for i in va)
+    assert make_block_val_split(dict(reversed(list(labels.items()))), 100, 0.2, 0) == (tr, va)
+    assert make_block_val_split(labels, 100, 0.2, seed=1) != (tr, va)
+    with pytest.raises(ValueError):
+        make_block_val_split(labels, block_size=0)
 
 
 def test_dataset_frame_and_tracklet_modes(fake_root: Path, tmp_path: Path) -> None:
@@ -117,8 +133,15 @@ def test_sample_evenly() -> None:
     assert sample_evenly(x, 0) == []
 
 
-def test_committed_split_is_clean() -> None:
-    p = Path(__file__).resolve().parents[1] / "data" / "splits" / "soccernet_val_seed0.json"
+@pytest.mark.parametrize("name", ["soccernet_val_seed0.json", DEFAULT_SPLIT.name])
+def test_committed_split_is_clean(name: str) -> None:
+    p = Path(__file__).resolve().parents[1] / "data" / "splits" / name
     sp = load_split(p)
     assert len(sp["train"]) + len(sp["val"]) == 1427
     assert len(set(sp["train"]) | set(sp["val"])) == 1427
+
+
+def test_default_split_is_block_split() -> None:
+    sp = load_split()
+    assert sp["meta"]["block_size"] == 100
+    assert (len(sp["train"]), len(sp["val"])) == (1127, 300)

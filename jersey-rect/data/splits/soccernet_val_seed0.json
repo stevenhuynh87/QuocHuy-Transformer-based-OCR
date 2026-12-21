@@ -2,6 +2,7 @@
  "meta": {
   "source": "SN-Jersey-2023 train/train_gt.json",
   "method": "phân tầng theo nhãn (kể cả -1), mỗi lớp round(n*0.2) vào val, lớp 1 mẫu ở train",
+  "status": "protocol v0.1, thay bằng soccernet_val_block100_seed0.json từ v0.2",
   "val_frac": 0.2,
   "seed": 0,
   "n_train": 1142,
