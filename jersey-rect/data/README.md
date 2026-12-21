@@ -57,7 +57,7 @@ Split train/val chưa chốt: SoccerNet không có tập val riêng. Cách tách
 | Trường             | Giá trị                                                                                                                   |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------- |
 | Nguồn              | Repo `mkoshkina/jersey-number-pipeline`, mục Data                                                                         |
-| Điều kiện truy cập | **Không công khai.** Phải email xin quyền Maria Koshkina (koshkina@hotmail.com, tiêu đề "Hockey"); đã được cấp quyền      |
+| Điều kiện truy cập | **Không công khai.** Xin quyền qua email tác giả, nhận ngày 07/12/2026 |
 | Ngày tải           | 07/12/2026                                                                                                                |
 | Giấy phép          | Gói dữ liệu không kèm file license. Chỉ dùng cho nghiên cứu phi thương mại, trích dẫn R06, không phát hành lại ảnh        |
 | File nén           | `Hockey.zip`, 718.650.366 byte                                                                                            |
