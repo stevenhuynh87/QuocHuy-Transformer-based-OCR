@@ -1,0 +1,11 @@
+diff --git a/legibility_classifier.py b/legibility_classifier.py
+index 561a1c4..359302b 100644
+--- a/legibility_classifier.py
++++ b/legibility_classifier.py
+@@ -349,5 +349,5 @@ def run(image_paths, model_path, threshold=0.5, arch='resnet18'):
+     dataset = UnlabelledJerseyNumberLegibilityDataset(image_paths, arch=arch)
+     dataloader = torch.utils.data.DataLoader(dataset, batch_size=4,
+-                                                  shuffle=False, num_workers=4)
++                                                  shuffle=False, num_workers=0)
+     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+     cudnn.benchmark = True
