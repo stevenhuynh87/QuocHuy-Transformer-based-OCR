@@ -1,0 +1,8 @@
+Dung lượng trống: 20 GB (cần ít nhất 12 GB)
+train.zip đã có và đúng checksum, bỏ qua tải.
+train/ đã giải nén, bỏ qua.
+test.zip đã có và đúng checksum, bỏ qua tải.
+test/ đã giải nén, bỏ qua.
+challenge.zip đã có và đúng checksum, bỏ qua tải.
+challenge/ đã giải nén, bỏ qua.
+Xong. Dữ liệu ở: E:/datasets/SN-Jersey-2023
