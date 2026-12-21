@@ -289,14 +289,28 @@ plt.show()""",
     ),
     (
         "code",
-        """for s in ("train", "test"):
+        """# 40 px rule: checked on train only (test is only counted, never used to choose it)
+d_tr = np.array([np.hypot(o[2], o[3]) for o in size["train"]])
+y_tr = np.array([o[1] for o in size["train"]])
+for lo, hi in ((0, 20), (20, 30), (30, 35), (35, 40), (40, 45), (45, 50), (50, 60)):
+    m = (d_tr >= lo) & (d_tr < hi)
+    print(
+        f"train diag [{lo}, {hi}) px: {m.sum():3d} tracklets, "
+        f"label 1/2: {np.isin(y_tr[m], (1, 2)).sum()}, -1: {(y_tr[m] == -1).sum()}"
+    )
+
+# Height groups: quartiles of the full train folder, then fixed and applied to test
+H_EDGES = np.percentile([o[3] for o in size["train"]], [25, 50, 75])
+print("height quartiles from train:", H_EDGES)
+for s in ("train", "test"):
     h = np.array([o[3] for o in size[s]])
     y = np.array([o[1] for o in size[s]])
-    qs = np.percentile(h, [0, 25, 50, 75, 100])
-    for lo, hi in zip(qs[:-1], qs[1:], strict=True):
-        m = (h >= lo) & (h <= hi)
+    g = np.digitize(h, H_EDGES)  # group k: edge[k-1] <= h < edge[k]
+    for k, name in enumerate(("smallest", "small", "large", "largest")):
+        m = g == k
         print(
-            f"{s} h {lo:4.0f}-{hi:4.0f}px: {m.sum():4d}, -1 = {pct((y[m] == -1).sum(), m.sum())}"
+            f"{s} {name:8s} h {h[m].min():.1f}-{h[m].max():.1f}px: {m.sum():4d}, "
+            f"-1 = {pct((y[m] == -1).sum(), m.sum())}"
         )""",
     ),
     (

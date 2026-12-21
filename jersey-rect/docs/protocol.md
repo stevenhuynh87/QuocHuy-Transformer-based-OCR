@@ -1,7 +1,7 @@
 # Protocol đánh giá (S03)
 
-- **Trạng thái:** v0.2 sửa theo góp ý của thầy (20/12/2026), chờ thầy xác nhận. Sau khi xác nhận, mọi thay đổi ghi vào mục 9 kèm ngày và lý do.
-- **Phiên bản:** v0.2, 20/12/2026 (v0.1: 07/12/2026)
+- **Trạng thái:** v1.0 sửa theo các góp ý của thầy trên PR #30; còn hai điểm ở mục 10 chờ thầy xác nhận. Từ v1.0, mọi thay đổi ghi vào mục 9 kèm ngày và lý do.
+- **Phiên bản:** v1.0, 21/12/2026 (v0.1: 07/12/2026, v0.2: 20/12/2026)
 - **Code:** `data/soccernet_jersey.py` (đọc dữ liệu, tách val), `eval/metrics.py` (metric), `tests/test_metrics.py`, `tests/test_soccernet_jersey.py`
 - **Nguồn:** R08 mục 8 (cách chấm SoccerNet 2023), README `SoccerNet/sn-jersey` (định dạng nộp), `helpers.evaluate_results` trong code của R06, số liệu EDA ở `reports/S03_eda.md`
 
@@ -39,7 +39,7 @@
 
 Kết quả: −1 chiếm 28,8% train và 26,0% val; mọi lớp ở val đều có ở train (9 lớp hiếm chỉ có ở train). Kích thước khối và seed chốt trước khi chạy mô hình, chỉ dựa trên thống kê label và độ giống màu, không dựa trên kết quả mô hình. Bảng thử khối 25, 50, 100, 143, 285 với seed 0, 1, 2 nằm ở notebook mục 5. Với seed 0: khối 25 và 50 chỉ giảm tỷ lệ gần trùng xuống 59,6% và 68,0%; khối 100 còn 38,0%; khối 143 và 285 giảm thêm (21,0% và 9,8%) nhưng val chỉ còn 23 và 26 lớp (so với 35 ở khối 100). Tỷ lệ này dao động mạnh theo seed (khối 100: 38,0%, 41,6%, 60,0% với seed 0, 1, 2). Seed 0 là seed mặc định của dự án và giữ cố định; cần ghi nhận rằng seed 0 cũng là seed cho tỷ lệ thấp nhất ở khối 100.
 
-So với v0.1 (phân tầng theo label, giữ ở `data/splits/soccernet_val_seed0.json` để đối chiếu): tỷ lệ tracklet val có một tracklet train gần trùng (độ giống > 0,95) giảm từ 68,8% xuống 38,0%. Vẫn chưa tách được theo trận nên val có thể còn lạc quan; S04 báo cáo chênh lệch accuracy giữa val và test để đo mức này.
+So với v0.1 (phân tầng theo label, giữ ở `data/splits/soccernet_val_seed0.json` để đối chiếu): tỷ lệ tracklet val có một tracklet train gần trùng (độ giống > 0,95) giảm từ 68,8% xuống 38,0%. **Hạn chế:** SoccerNet không cho id trận, nên cùng một cầu thủ vẫn có thể nằm ở cả train và val, và val có thể còn lạc quan. Vì vậy val chỉ dùng để chọn cấu hình, không dùng làm kết quả báo cáo; S04 báo cáo chênh lệch accuracy giữa val và test để đo mức này.
 
 ### 2.2 Hockey (R06)
 
@@ -107,18 +107,29 @@ Báo cáo cho G1 gồm: accuracy sau vote, oracle, null và headroom (trên trac
 
 ## 5. Tập con báo cáo thêm
 
-### 5.1 Tracklet quả bóng
+### 5.1 Tập "bỏ tracklet nhỏ"
 
-EDA phát hiện các tracklet rất nhỏ (đường chéo median < 40 px) là **quả bóng**, không phải cầu thủ, nhưng mang label số áo, chủ yếu là 1 (đôi khi 2): ở train, 57/72 tracklet label 1 là tracklet nhỏ; ở test 49/58. Một số tracklet nhỏ label −1 là cầu thủ ở rất xa (số chi tiết ở `reports/S03_eda.md`). R06 phát hiện bóng theo kích thước trung bình của ảnh bóng trong train (R06 mục 3.2.2); R07 bỏ các tracklet này khỏi train hoặc gán label 1 khi suy luận.
+EDA phát hiện phần lớn tracklet rất nhỏ (đường chéo median < 40 px) là **quả bóng**, không phải cầu thủ, nhưng mang label số áo, chủ yếu là 1 (đôi khi 2): ở train, 57/72 tracklet label 1 là tracklet nhỏ; ở test 49/58. Một số tracklet nhỏ label −1 là cầu thủ ở rất xa (số chi tiết ở `reports/S03_eda.md`). R06 phát hiện bóng theo kích thước trung bình của ảnh bóng trong train (R06 mục 3.2.2); R07 bỏ các tracklet này khỏi train hoặc gán label 1 khi suy luận.
 
 Quy định:
 - Metric chính vẫn tính **mọi** tracklet, để so được với R05–R08.
-- Báo cáo thêm accuracy trên tập **"cầu thủ"** = bỏ các tracklet trong `data/splits/soccernet_small_tracklets.json` (luật cố định: median kích thước trên 8 frame cách đều, đường chéo < 40 px). Ngưỡng 40 px lấy từ R07 (mục 3.1.1: tracklet có đường chéo trung bình nhỏ hơn 40 px bị loại khỏi train hoặc gán label 1 khi suy luận, vì thường là box của quả bóng); dự án dùng median trên 8 frame thay cho trung bình trên mọi frame. Luật này chốt trước khi chạy mô hình và không chỉnh theo kết quả.
+- Báo cáo thêm accuracy trên tập **"bỏ tracklet nhỏ"** = bỏ các tracklet trong `data/splits/soccernet_small_tracklets.json` (luật cố định: median kích thước trên 8 frame cách đều, đường chéo < 40 px). Ngưỡng 40 px lấy từ R07 (mục 3.1.1: tracklet có đường chéo trung bình nhỏ hơn 40 px bị loại khỏi train hoặc gán label 1 khi suy luận, vì thường là box của quả bóng); dự án dùng median trên 8 frame thay cho trung bình trên mọi frame. Luật này chốt trước khi chạy mô hình và không chỉnh theo kết quả.
+- Ngưỡng 40 px chốt **dựa trên train** (notebook mục 3): cả 70 tracklet nhỏ mang label 1 hoặc 2 ở train đều có đường chéo dưới 35 px; từ 35 đến 60 px không có tracklet nào mang label 1 hoặc 2. Test chỉ dùng để báo số lượng (64 tracklet).
+- Không gọi tập này là "cầu thủ", vì trong nhóm bị bỏ có cả tracklet label −1 là cầu thủ ở xa (13 ở train, 6 ở test).
 - Mô hình được dùng luật kích thước để đoán 1 cho tracklet nhỏ (như R06), nhưng phải ghi rõ trong bảng kết quả.
 
 ### 5.2 Theo độ phân giải (cho H3)
 
-Chia tracklet test theo tứ phân vị chiều cao crop (median trên 8 frame): ngưỡng 87, 106, 126 px. Ba ngưỡng này tính từ test một lần ở S03, cố định từ đó, và **chỉ dùng để mô tả** kết quả theo nhóm. Không dùng chúng để chọn mô hình, ngưỡng hay cấu hình.
+Chia tracklet theo chiều cao crop (median trên 8 frame) với ba ngưỡng **78,5 / 96,5 / 113,5 px**. Đây là tứ phân vị tính trên toàn bộ thư mục train (1.427 tracklet), cố định từ v1.0 và áp nguyên cho test, nên không có lựa chọn thiết kế nào dựa vào test. Vì crop ở test cao hơn train, bốn nhóm ở test không bằng nhau:
+
+| Nhóm | Chiều cao h (px) | Tracklet test | Tỷ lệ −1 ở test |
+|---|---|---:|---:|
+| 1 (nhỏ nhất) | h < 78,5 | 195 | 44,1% |
+| 2 | 78,5 ≤ h < 96,5 | 247 | 42,1% |
+| 3 | 96,5 ≤ h < 113,5 | 293 | 26,6% |
+| 4 (lớn nhất) | h ≥ 113,5 | 476 | 18,3% |
+
+Các nhóm chỉ dùng để mô tả kết quả, không dùng để chọn mô hình, ngưỡng hay cấu hình.
 
 ## 6. Thống kê
 
@@ -152,15 +163,16 @@ Chỉ đặt cạnh nhau những số cùng split và cùng metric. Bảng SOTA 
 |---|---|---|---|
 | 07/12/2026 | v0.1 | Bản đầu | S03 |
 | 20/12/2026 | v0.2 | Mục 4.4: oracle chỉ tính trên frame qua legibility filter, thêm mốc null xáo trộn, báo riêng tracklet có số / −1. Mục 2.1: tách val theo khối 100 id (1.127 / 300) thay cho phân tầng theo label. Mục 3: đo chênh lệch val–test ở S04. Mục 5.1, 5.2, 7: ghi nguồn ngưỡng 40 px (R07), ba ngưỡng độ phân giải chỉ để mô tả, nguồn chính của số R06 | Góp ý của thầy trên PR #30 |
+| 21/12/2026 | v1.0 | Mục 5.1: chốt 40 px dựa trên train, đổi tên tập "cầu thủ" thành "bỏ tracklet nhỏ". Mục 5.2: tính lại ngưỡng chiều cao trên train (78,5 / 96,5 / 113,5 px) thay cho ngưỡng tính trên test (87 / 106 / 126 px). Mục 2.1: ghi rõ hạn chế cùng cầu thủ và val chỉ để chọn cấu hình | Bình luận của thầy trên PR #30 ngày 12/12/2026 |
 
-**Thầy trả lời các câu hỏi của v0.1 (PR #30):**
-1. Chấp nhận tách val 20% theo tracklet, kèm kiểm tra thứ tự id theo trận. → Id đi theo thứ tự clip, nên v0.2 tách theo khối id (mục 2.1).
-2. Đồng ý báo cáo cả hai tập. Metric chính vẫn tính mọi tracklet, luật kích thước được dùng nếu ghi rõ trong bảng (mục 5.1).
-3. Đồng ý frame accuracy theo label yếu, chỉ để so nội bộ (mục 4.3).
-4. Đồng ý tiêu chí G2 theo từng seed (mục 6). Ở S05 tính trước độ rộng CI kỳ vọng từ số tracklet bất đồng giữa hai baseline.
-5. Chỉ nộp EvalAI cho cấu hình cuối (mục 8).
+**Thầy trả lời các câu hỏi của v0.1 (bình luận PR #30 ngày 12/12/2026 và góp ý gửi sau đó):**
+1. Tách val: đồng ý 20% theo tracklet, seed 0, ghi rõ hạn chế cùng cầu thủ; val chỉ dùng để chọn cấu hình. Góp ý sau yêu cầu kiểm tra id có theo trận không và nếu có thì tách theo khối id. → Id đi theo thứ tự clip, nên tách theo khối id thay cho phân tầng theo label (mục 2.1).
+2. Tracklet quả bóng: đồng ý báo cáo thêm tập bỏ tracklet nhỏ; chốt 40 px dựa trên train, test chỉ để báo số lượng; gọi là "bỏ tracklet nhỏ". Metric chính vẫn tính mọi tracklet, luật kích thước được dùng nếu ghi rõ trong bảng (mục 5.1).
+3. Frame accuracy: đồng ý định nghĩa theo label yếu, chỉ để so nội bộ (mục 4.3).
+4. G2: đồng ý tiêu chí theo từng seed (mục 6). Ở S05 tính trước độ rộng CI kỳ vọng từ số tracklet bất đồng giữa hai baseline.
+5. EvalAI: có nộp, chỉ cho cấu hình cuối, nếu còn mở (mục 8). Đây là số sạch nhất để so với R07, vì R07 dùng test để chọn mô hình.
 
-## 10. Cần thầy xác nhận (v0.2)
+## 10. Cần thầy xác nhận
 
 1. Định nghĩa oracle mới ở mục 4.4.
-2. Đổi split val sang khối 100 id (mục 2.1). Nếu thầy muốn giữ split v0.1 thì chỉ cần đổi `DEFAULT_SPLIT` trong `data/soccernet_jersey.py`.
+2. Tách val theo khối 100 id thay cho phân tầng theo label (mục 2.1). Nếu thầy muốn giữ split v0.1 thì chỉ cần đổi `DEFAULT_SPLIT` trong `data/soccernet_jersey.py`.

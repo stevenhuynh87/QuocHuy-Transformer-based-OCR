@@ -6,7 +6,7 @@
 
 ## Kết quả
 
-- [x] `docs/protocol.md` v0.2 (sửa theo góp ý PR #30): metric, nhãn −1, cách tách val, frame accuracy, oracle, thống kê; **chờ thầy xác nhận** (mục 10 của protocol)
+- [x] `docs/protocol.md` v1.0 (sửa theo góp ý PR #30): metric, nhãn −1, cách tách val, frame accuracy, oracle, thống kê; **chờ thầy xác nhận** (mục 10 của protocol)
 - [x] `data/soccernet_jersey.py`: chế độ frame và tracklet; tách val theo khối 100 id liên tiếp (1.127 / 300, protocol v0.2); kiểm tra không rò rỉ mỗi lần đọc split
 - [x] `eval/metrics.py`: tracklet accuracy, báo cáo lỗi chi tiết, frame accuracy, oracle, majority vote, bootstrap CI, McNemar
 - [x] Test: 42 test pass (`reports/logs/S03_pytest.txt`), gồm 26 test metric, 11 test loader (dataset giả và file split đã commit) và 5 test seed
@@ -28,7 +28,7 @@
 
 ## 2. Phát hiện quan trọng: tracklet quả bóng mang nhãn số
 
-Khi đo kích thước crop, 83 tracklet train và 64 tracklet test có đường chéo median dưới 40 px. Xem ảnh thì đây là **quả bóng**, không phải cầu thủ, nhưng chúng mang nhãn số:
+Khi đo kích thước crop, 83 tracklet train và 64 tracklet test có đường chéo median dưới 40 px. Xem ảnh mẫu thì phần lớn là **quả bóng**, không phải cầu thủ, nhưng chúng mang nhãn số:
 
 | Split | Tracklet nhỏ | Nhãn 1 | Nhãn 2 | Nhãn 3 | Nhãn −1 | Tỷ lệ tracklet nhãn 1 là bóng |
 |---|---:|---:|---:|---:|---:|---:|
@@ -36,9 +36,9 @@ Khi đo kích thước crop, 83 tracklet train và 64 tracklet test có đườn
 | test | 64 (5,3%) | 49 | 8 | 1 | 6 | 49/58 (84%) |
 | challenge | 80 (5,6%) | ẩn | | | | |
 
-Nhãn −1 trong nhóm này chủ yếu là cầu thủ ở rất xa. R06 phát hiện bóng và gán 1; R07 bỏ chúng khỏi train. Hệ quả:
+Nhãn −1 trong nhóm này chủ yếu là cầu thủ ở rất xa. R06 phát hiện bóng theo kích thước; R07 bỏ chúng khỏi train hoặc gán nhãn 1 khi suy luận. Hệ quả:
 - Một luật kích thước đơn giản "đoán 1" đã đúng khoảng 49/1.211 = 4% test. Mọi mô hình phải xử lý nhóm này giống nhau thì so sánh mới công bằng.
-- Đã chốt trong protocol (mục 5.1): metric chính vẫn tính mọi tracklet; báo cáo thêm accuracy trên tập "cầu thủ" bỏ các tracklet trong `data/splits/soccernet_small_tracklets.json`. Luật cố định trước khi chạy mô hình.
+- Đã chốt trong protocol (mục 5.1): metric chính vẫn tính mọi tracklet; báo cáo thêm accuracy trên tập "bỏ tracklet nhỏ", tức bỏ các tracklet trong `data/splits/soccernet_small_tracklets.json`. Ngưỡng 40 px chốt dựa trên train: mọi tracklet nhỏ nhãn 1 hoặc 2 ở train đều dưới 35 px, từ 35 đến 60 px không có tracklet nào nhãn 1 hoặc 2.
 - Lớp "1" ở train chỉ còn 15 tracklet cầu thủ thật, không phải 72.
 
 ## 3. Độ phân giải và legibility
@@ -48,13 +48,16 @@ Nhãn −1 trong nhóm này chủ yếu là cầu thủ ở rất xa. R06 phát 
 | train | 44 px (26–62) | 96 px (60–130) |
 | test | 48 px (30–70) | 106 px (67–150) |
 | challenge | 42 px (24–61) | 92 px (58–134) |
-Tỷ lệ −1 giảm rõ khi crop lớn lên (chia theo tứ phân vị chiều cao):
 
-| Chiều cao (test) | 7–87 px | 87–106 px | 106–126 px | 126–224 px |
+Tỷ lệ −1 giảm rõ khi crop lớn lên. Ngưỡng nhóm là tứ phân vị chiều cao của train, áp nguyên cho test (protocol mục 5.2):
+
+| Chiều cao h | < 78,5 px | 78,5–96,5 px | 96,5–113,5 px | ≥ 113,5 px |
 |---|---:|---:|---:|---:|
-| Tỷ lệ −1 | 44,6% | 34,2% | 23,5% | 14,1% |
+| Tỷ lệ −1 ở train | 54,5% | 31,4% | 14,6% | 12,8% |
+| Tỷ lệ −1 ở test | 44,1% | 42,1% | 26,6% | 18,3% |
+| Số tracklet test | 195 | 247 | 293 | 476 |
 
-Train cho cùng xu hướng (53,9% → 12,8%). Độ phân giải là yếu tố chính quyết định đọc được hay không. Điều này ủng hộ việc đánh giá H3 theo nhóm độ phân giải (protocol mục 5.2), và cảnh báo: crop cao ~100 px phải phóng lên 256×192 cho ViTPose (R39), chưa biết pose còn ổn không (đo ở S08).
+Độ phân giải là yếu tố chính quyết định đọc được hay không. Điều này ủng hộ việc đánh giá H3 theo nhóm độ phân giải (protocol mục 5.2), và cảnh báo: crop cao ~100 px phải phóng lên 256×192 cho ViTPose (R39), chưa biết pose còn ổn không (đo ở S08).
 
 ## 4. Thứ tự id và tách val (cập nhật 20/12/2026, protocol v0.2)
 
