@@ -33,6 +33,13 @@ def seed_everything(seed: int = 42, deterministic: bool = True, warn_only: bool 
 
     Returns:
         The seed that was applied.
+
+    Note:
+        ``PYTHONHASHSEED`` is read once, when the interpreter starts. Setting it here only
+        affects child processes (e.g. DataLoader workers started with ``spawn``, subprocesses),
+        NOT the ``hash()`` of the current process. For a reproducible ``hash()`` / ``set``
+        order, export it before launching Python, e.g. ``PYTHONHASHSEED=42 python train.py``
+        (PowerShell: ``$env:PYTHONHASHSEED = "42"; python train.py``).
     """
     os.environ["PYTHONHASHSEED"] = str(seed)
     random.seed(seed)
