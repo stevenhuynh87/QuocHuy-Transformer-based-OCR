@@ -11,7 +11,7 @@ Tải lại bằng `scripts/download_data.sh`.
 | Trang chính thức   | https://github.com/SoccerNet/sn-jersey                                                                                                                                                                 |
 | Ngày tải           | 03/12/2026                                                                                                                                                                                             |
 | Điều kiện truy cập | Công khai, không cần đăng ký hay ký NDA (dataset không gated trên Hugging Face)                                                                                                                        |
-| Giấy phép          | Không tìm thấy file license trên Hugging Face lẫn repo `sn-jersey`. README yêu cầu trích dẫn các bài SoccerNet khi dùng. Chỉ dùng cho nghiên cứu phi thương mại; **cần TS xác nhận** trước khi công bố |
+| Giấy phép | Chưa có giấy phép rõ ràng. Không có file license trên Hugging Face (revision `c33a74e`) lẫn repo `sn-jersey` (kiểm ngày 20/12/2026). README của `sn-jersey` yêu cầu trích dẫn các bài liên quan khi dùng |
 | Vị trí trên máy    | `E:\datasets\SN-Jersey-2023\`                                                                                                                                                                          |
 
 ### Checksum (SHA256, khớp với giá trị LFS mà Hugging Face công bố)
@@ -59,11 +59,15 @@ Split train/val chưa chốt: SoccerNet không có tập val riêng. Cách tách
 | Nguồn              | Repo `mkoshkina/jersey-number-pipeline`, mục Data                                                                         |
 | Điều kiện truy cập | **Không công khai.** Xin quyền qua email tác giả, nhận ngày 07/12/2026 |
 | Ngày tải           | 07/12/2026                                                                                                                |
-| Giấy phép          | Gói dữ liệu không kèm file license. Chỉ dùng cho nghiên cứu phi thương mại, trích dẫn R06, không phát hành lại ảnh        |
-| File nén           | `Hockey.zip`, 718.650.366 byte                                                                                            |
-| SHA256             | `9545235ed5682a543b83ea4b445e33e17174828c60f7ffb43623fca98a5fc928` (tự tính; tác giả không công bố checksum để đối chiếu) |
-| Giải nén           | 142.177 file, 721.143.143 byte                                                                                            |
-| Vị trí trên máy    | `E:\datasets\Hockey\`                                                                                                     |
+| Giấy phép | Chưa có giấy phép rõ ràng, gói dữ liệu không kèm file license. Điều kiện của tác giả: xem ngay dưới bảng |
+| File nén | `Hockey.zip`, 718.650.366 byte |
+| SHA256 | `9545235ed5682a543b83ea4b445e33e17174828c60f7ffb43623fca98a5fc928` (tự tính; tác giả không công bố checksum để đối chiếu) |
+| Giải nén | 142.177 file, 721.143.143 byte |
+| Vị trí trên máy | `E:\datasets\Hockey\` |
+
+**Điều kiện sử dụng** (nguyên văn email của tác giả, nhận 07/12/2026):
+
+> As the main condition for the dataset use, we ask you to not redistribute it.
 
 ### Thống kê (đếm ngày 07/12/2026)
 
@@ -94,3 +98,6 @@ Hockey/
     ├── {train,val,test}_full_imgs/      # ảnh cầu thủ đầy đủ + file nhãn / json
     └── jersey_numbers_lmdb/             # LMDB để train STR
 ```
+
+## 3. Hướng phát hành
+Bản phát hành chỉ gồm script tải và file split theo ID, không chứa ảnh hay dữ liệu gốc. Người dùng tự tải SoccerNet và tự xin quyền dữ liệu Hockey từ tác giả.

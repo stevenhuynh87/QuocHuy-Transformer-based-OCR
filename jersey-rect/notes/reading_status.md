@@ -19,7 +19,7 @@ Cập nhật: 03/12/2026 (S02).
 | R08 | `cioppa2024soccernet2023` | Sports Engineering 27, 2024 | chỉ arXiv | V | | **Sửa:** bản chính thức là bài tạp chí Sports Engineering 2024 |
 | R09 | `cioppa2024soccernet2024` | arXiv 2024 | arXiv | V | | Chưa thấy bản đăng chính thức |
 | R10 | `golovkin2025broadcast` | CVPRW 2025 | chỉ arXiv | V | | **Sửa:** đã đăng CVPRW 2025 |
-| R11 | `yang2025soccermaster` | arXiv 2025 | arXiv | V | | Semantic Scholar gắn venue CVPR nhưng chưa có DOI; kiểm lại trước khi nộp bài |
+| R11 | `yang2025soccermaster` | CVPR 2026 | arXiv | V | | **Sửa:** đã đăng CVPR 2026, tr. 21549–21560 |
 | R12 | `shi2017crnn` | IEEE TPAMI 39(11), 2017 | TPAMI 2017 | K → V | `notes/R12.md` | |
 | R13 | `shi2016rare` | CVPR 2016 | CVPR 2016 | K → V | | |
 | R14 | `shi2019aster` | IEEE TPAMI 41(9), 2019 | TPAMI 2019 | K → V | | |
@@ -57,5 +57,5 @@ Cập nhật: 03/12/2026 (S02).
 ## Khác biệt so với plan
 
 1. **R05, R08, R10:** plan chỉ ghi arXiv, nhưng cả ba đã có bản đăng chính thức (MMSports 2023, Sports Engineering 2024, CVPRW 2025). Trong bài báo, trích bản chính thức.
-2. **R11:** chưa rõ đã đăng ở đâu; để arXiv, kiểm lại ở S15 (literature sweep).
+2. **R11:** đã đăng CVPR 2026 (kiểm trên CVF Open Access); trích bản chính thức.
 3. Không mục nào sai tác giả hoặc sai năm so với plan.
