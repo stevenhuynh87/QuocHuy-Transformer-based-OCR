@@ -1,6 +1,6 @@
 # Protocol đánh giá (S03)
 
-- **Trạng thái:** v1.1, thầy đã xác nhận cách tách val và định nghĩa oracle (email 25/12/2026, ghi ở mục 9). Từ v1.0, mọi thay đổi ghi vào mục 9 kèm ngày và lý do.
+- **Trạng thái:** v1.1, thầy đã xác nhận cách tách val và định nghĩa oracle (bình luận trên PR #30 ngày 22/12/2026, ghi ở mục 10). Từ v1.0, mọi thay đổi ghi vào mục 9 kèm ngày và lý do.
 - **Phiên bản:** v1.1, 25/12/2026 (v0.1: 07/12/2026, v0.2: 20/12/2026, v1.0: 21/12/2026)
 - **Code:** `data/soccernet_jersey.py` (đọc dữ liệu, tách val), `eval/metrics.py` (metric), `tests/test_metrics.py`, `tests/test_soccernet_jersey.py`
 - **Nguồn:** R08 mục 8 (cách chấm SoccerNet 2023), README `SoccerNet/sn-jersey` (định dạng nộp), `helpers.evaluate_results` trong code của R06, số liệu EDA ở `reports/S03_eda.md`
@@ -184,7 +184,7 @@ Chỉ đặt cạnh nhau những số cùng split và cùng metric. Bảng SOTA 
 | 07/12/2026 | v0.1 | Bản đầu | S03 |
 | 20/12/2026 | v0.2 | Mục 4.4: oracle chỉ tính trên frame qua legibility filter, thêm mốc null xáo trộn, báo riêng tracklet có số / −1. Mục 2.1: tách val theo khối 100 id (1.127 / 300) thay cho phân tầng theo label. Mục 3: đo chênh lệch val–test ở S04. Mục 5.1, 5.2, 7: ghi nguồn ngưỡng 40 px (R07), ba ngưỡng độ phân giải chỉ để mô tả, nguồn chính của số R06 | Góp ý của thầy trên PR #30 |
 | 21/12/2026 | v1.0 | Mục 5.1: chốt 40 px dựa trên train, đổi tên tập "cầu thủ" thành "bỏ tracklet nhỏ". Mục 5.2: tính lại ngưỡng chiều cao trên train (78,5 / 96,5 / 113,5 px) thay cho ngưỡng tính trên test (87 / 106 / 126 px). Mục 2.1: ghi rõ hạn chế cùng cầu thủ và val chỉ để chọn cấu hình | Bình luận của thầy trên PR #30 ngày 12/12/2026 |
-| 25/12/2026 | v1.1 | Mục 2.1: thêm seed và danh sách khối id của val, bảng phân bố label train / val / test, 17 lớp có ở test mà val không có; ghi rõ 38,0% val gần trùng train nên val không báo như kết quả. Mục 4.4: oracle là cận trên trên frame qua legibility filter, không so với accuracy đầu cuối, luôn báo kèm mốc null. Mục 10: ghi thầy đã xác nhận | Email của thầy ngày 25/12/2026 |
+| 25/12/2026 | v1.1 | Mục 2.1: thêm seed và danh sách khối id của val, bảng phân bố label train / val / test, 17 lớp có ở test mà val không có; ghi rõ 38,0% val gần trùng train nên val không báo như kết quả. Mục 4.4: oracle là cận trên trên frame qua legibility filter, không so với accuracy đầu cuối, luôn báo kèm mốc null. Mục 10: ghi thầy đã xác nhận | Bình luận của thầy trên PR #30 ngày 22/12/2026 |
 
 **Thầy trả lời các câu hỏi của v0.1 (bình luận PR #30 ngày 12/12/2026 và góp ý gửi sau đó):**
 1. Tách val: đồng ý 20% theo tracklet, seed 0, ghi rõ hạn chế cùng cầu thủ; val chỉ dùng để chọn cấu hình. Góp ý sau yêu cầu kiểm tra id có theo trận không và nếu có thì tách theo khối id. → Id đi theo thứ tự clip, nên tách theo khối id thay cho phân tầng theo label (mục 2.1).
@@ -193,7 +193,7 @@ Chỉ đặt cạnh nhau những số cùng split và cùng metric. Bảng SOTA 
 4. G2: đồng ý tiêu chí theo từng seed (mục 6). Ở S05 tính trước độ rộng CI kỳ vọng từ số tracklet bất đồng giữa hai baseline.
 5. EvalAI: có nộp, chỉ cho cấu hình cuối, nếu còn mở (mục 8). Đây là số sạch nhất để so với R07, vì R07 dùng test để chọn mô hình.
 
-## 10. Thầy đã xác nhận (email 25/12/2026)
+## 10. Thầy đã xác nhận (bình luận trên PR #30 ngày 22/12/2026)
 
 1. **Tách val theo khối 100 id:** đồng ý, vì id đi theo thứ tự clip thì tách theo tracklet sẽ để cùng clip ở cả train và val. Bổ sung theo yêu cầu: bảng phân bố label và số lớp test có mà val không có, ghi rõ 38,0% gần trùng, seed và danh sách khối id (mục 2.1).
 2. **Oracle mới:** đồng ý, kèm ghi chú oracle là cận trên, không so trực tiếp với accuracy đầu cuối, luôn báo kèm mốc null xáo trộn (mục 4.4).
