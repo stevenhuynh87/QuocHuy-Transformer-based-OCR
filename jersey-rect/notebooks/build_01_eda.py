@@ -451,6 +451,43 @@ Larger blocks lower the near-duplicate share but val loses classes.""",
             f"train-only classes {len(tr_cls - va_cls)}"
         )""",
     ),
+    (
+        "md",
+        """Label distribution of the default split (block 100, seed 0) against test. The split is no
+longer stratified by label, so check which test classes val cannot measure.""",
+    ),
+    (
+        "code",
+        """sp = load_split(REPO / "data" / "splits" / "soccernet_val_block100_seed0.json")
+print("val id blocks:", sorted({int(i) // 100 * 100 for i in sp["val"]}), "(each block = 100 ids)")
+C = {
+    "train": Counter(GT["train"][i] for i in sp["train"]),
+    "val": Counter(GT["train"][i] for i in sp["val"]),
+    "test": Counter(GT["test"].values()),
+}
+for name, c in C.items():
+    n = sum(c.values())
+    one = sum(v for k, v in c.items() if 0 <= k < 10)
+    two = sum(v for k, v in c.items() if k >= 10)
+    top = [(k, v) for k, v in c.most_common() if k != -1][:10]
+    print(
+        f"{name}: {n} tracklets, -1 {c[-1]} ({pct(c[-1], n)}), 1-digit {one} ({pct(one, n)}), "
+        f"2-digit {two} ({pct(two, n)}), classes {len(set(c) - {-1})}, "
+        f"top-10 share of numbered {pct(sum(v for _, v in top), n - c[-1])}"
+    )
+cls = {k: set(c) - {-1} for k, c in C.items()}
+miss = sorted(cls["test"] - cls["val"])
+print(
+    f"test classes absent from val: {len(miss)} classes, "
+    f"{sum(C['test'][k] for k in miss)} test tracklets ({pct(sum(C['test'][k] for k in miss), len(GT['test']))})"
+)
+print("   ", {k: C["test"][k] for k in miss})
+nt = sorted(cls["test"] - cls["train"] - cls["val"])
+print(f"   of which absent from the whole train folder: {len(nt)} classes, {sum(C['test'][k] for k in nt)} tracklets")
+print("class: train / val / test")
+for k in sorted(cls["train"] | cls["val"] | cls["test"]):
+    print(f"  {k:3d}: {C['train'][k]:3d} / {C['val'][k]:3d} / {C['test'][k]:3d}")""",
+    ),
     ("md", "## 6. Hockey (Koshkina & Elder)"),
     (
         "code",

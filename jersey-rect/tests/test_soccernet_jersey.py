@@ -145,3 +145,18 @@ def test_default_split_is_block_split() -> None:
     sp = load_split()
     assert sp["meta"]["block_size"] == 100
     assert (len(sp["train"]), len(sp["val"])) == (1127, 300)
+
+
+def test_default_split_reproducible() -> None:
+    sp = load_split()
+    ids = sp["train"] + sp["val"]
+    assert sorted(int(i) for i in ids) == list(range(1427))
+    meta = sp["meta"]
+    train, val = make_block_val_split(
+        dict.fromkeys(ids, 0),
+        block_size=meta["block_size"],
+        val_frac=meta["val_frac"],
+        seed=meta["seed"],
+    )
+    assert (train, val) == (sp["train"], sp["val"])
+    assert val == [str(i) for r in ((100, 200), (900, 1000), (1000, 1100)) for i in range(*r)]

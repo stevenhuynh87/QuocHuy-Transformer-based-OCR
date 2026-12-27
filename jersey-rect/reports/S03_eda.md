@@ -6,10 +6,10 @@
 
 ## Kết quả
 
-- [x] `docs/protocol.md` v1.0 (sửa theo góp ý PR #30): metric, nhãn −1, cách tách val, frame accuracy, oracle, thống kê; **chờ thầy xác nhận** (mục 10 của protocol)
+- [x] `docs/protocol.md` v1.1 (sửa theo góp ý PR #30): metric, nhãn −1, cách tách val, frame accuracy, oracle, thống kê; thầy đã xác nhận ngày 25/12/2026 (mục 10 của protocol)
 - [x] `data/soccernet_jersey.py`: chế độ frame và tracklet; tách val theo khối 100 id liên tiếp (1.127 / 300, protocol v0.2); kiểm tra không rò rỉ mỗi lần đọc split
 - [x] `eval/metrics.py`: tracklet accuracy, báo cáo lỗi chi tiết, frame accuracy, oracle, majority vote, bootstrap CI, McNemar
-- [x] Test: 42 test pass (`reports/logs/S03_pytest.txt`), gồm 26 test metric, 11 test loader (dataset giả và file split đã commit) và 5 test seed
+- [x] Test: 43 test pass (`reports/logs/S03_pytest.txt`), gồm 26 test metric, 12 test loader (dataset giả và file split đã commit) và 5 test seed
 - [x] Note R07, R08, R39
 
 ## 1. SoccerNet: quy mô và nhãn
@@ -100,6 +100,6 @@ Mọi lớp ở val v0.2 đều có ở train. Độ giống màu chỉ là thư
 - R07 dùng SoccerNet test để chọn mô hình; số test của R07 lạc quan. R08 ghi số tracklet các split khác với bản phát hành trên Hugging Face (2.853 + 1.211 so với 1.427 / 1.211 / 1.426).
 
 
-## Cần thầy review
+## Thầy đã xác nhận (25/12/2026)
 
-Hai điểm ở `docs/protocol.md` mục 10: định nghĩa oracle mới và việc đổi sang split theo khối id.
+Cách tách val theo khối 100 id và định nghĩa oracle mới (`docs/protocol.md` mục 10). Phân bố label sau khi tách và 17 lớp test không có ở val: protocol mục 2.1.
