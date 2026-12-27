@@ -1,0 +1,20 @@
+{
+ "split": "test",
+ "config": "baseline1.yaml",
+ "config_sha256": "5000a92808f0319a8aea9827cbb47be8a40cdcbdbc2823e5e53c0c10687a0143",
+ "started": "2026-12-25T22:05:30",
+ "finished": "2026-12-26T07:03:53",
+ "pipeline_dir": "E:\\transformer-based-ocr\\jersey-rect\\third_party\\jersey-number-pipeline",
+ "pipeline_commit": "007d54e5530a66616ed5081ca35e0028b36aadb5",
+ "pipeline_diff": "diff --git a/legibility_classifier.py b/legibility_classifier.py\nindex 561a1c4..359302b 100644\n--- a/legibility_classifier.py\n+++ b/legibility_classifier.py\n@@ -348,7 +348,7 @@ def run(image_paths, model_path, threshold=0.5, arch='resnet18'):\n     # setup data\n     dataset = UnlabelledJerseyNumberLegibilityDataset(image_paths, arch=arch)\n     dataloader = torch.utils.data.DataLoader(dataset, batch_size=4,\n-                                                  shuffle=False, num_workers=4)\n+                                                  shuffle=False, num_workers=0)\n     device = torch.device(\"cuda:0\" if torch.cuda.is_available() else \"cpu\")\n     cudnn.benchmark = True\n \n",
+ "stage_seconds": {
+  "balls": 155.2,
+  "combine": 23.3,
+  "crops": 80.9,
+  "gauss": 56.2,
+  "legible": 2953.0,
+  "pose": 18762.7,
+  "read": 2206.3,
+  "reid": 8045.8
+ }
+}
