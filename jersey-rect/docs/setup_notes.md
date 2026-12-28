@@ -12,7 +12,7 @@ Ngày cài: 2026-10-08. Máy: Windows 11, RTX 3050 6 GB (driver 610.88), RAM 16 
 | SAM | clone bởi `setup.py`, đổi tên thành `sam/` | HEAD lúc cài |
 | PARSeq | bản đi kèm repo, `str/parseq` | |
 
-Repo nằm ở `third_party/jersey-number-pipeline` dưới dạng clone thường (chưa `git submodule add`, vì lệnh đó sửa index của repo cha; làm khi commit).
+Pipeline là git submodule tại `jersey-rect/third_party/jersey-number-pipeline` (tính từ gốc repo), pin ở commit trên. Sửa cục bộ duy nhất nằm trong `third_party/patches/` (xem mục "Patch cho third_party" bên dưới).
 
 ## Môi trường conda
 
@@ -39,7 +39,7 @@ Conda: Miniforge 26.7.2 cài ở `C:\Users\PC\miniforge3` (chế độ JustMe, k
 | 8 | `setup_reid` | `The syntax of the command is incorrect.` rồi `FileNotFoundError: ./reid\\centroids-reid\\models\\...ckpt` | Giống lỗi 5 (`mkdir` với `/`) | `mkdir -p reid/centroids-reid/models`; tải 2 checkpoint bằng `gdown 1w9yzdP_5oJppGIM4gs3cETyLujanoHK8` (duke) và `gdown 1ZFywKEytpyNocUQd2APh2XqTe8X0HMom` (market) thay vì URL `urllib` cũ có token hết hạn |
 | 9 | `setup_reid` (dự đoán, không chạy thử) | `requirements.txt` của centroids-reid pin `torch==1.7.1+cu101` | CUDA 10.1 không có kernel cho GPU Ampere (sm_86) như RTX 3050 | Tạo env `centroids` với torch 1.9.0+cu111, các gói còn lại theo requirements (`pytorch-lightning==1.1.4`, einops, mlflow, yacs, tqdm, opencv) |
 | 10 | `main.py` | `python3` không tồn tại trong env conda trên Windows | Code gọi `python3 ...` và `conda run -n <env> python3 ...` | Copy `python.exe` thành `python3.exe` trong mỗi env (`envs/<env>/python3.exe`), không sửa code |
-| 11 | `main.py`, bước legibility | `OSError: [WinError 1455] The paging file is too small` khi nạp `cudnn_cnn_train64_8.dll`, rồi `DataLoader worker exited unexpectedly` | Trên Windows mỗi DataLoader worker spawn lại tiến trình và nạp lại toàn bộ DLL CUDA; 4 worker vượt bộ nhớ ảo khả dụng (~7 GB lúc chạy) | Patch cục bộ duy nhất trong `third_party`: `legibility_classifier.py:351` `num_workers=4` thành `num_workers=0` (hàm `run`, chỉ dùng cho inference). Cách khác: tăng paging file của Windows |
+| 11 | `main.py`, bước legibility | `OSError: [WinError 1455] The paging file is too small` khi nạp `cudnn_cnn_train64_8.dll`, rồi `DataLoader worker exited unexpectedly` | Trên Windows mỗi DataLoader worker spawn lại tiến trình và nạp lại toàn bộ DLL CUDA; 4 worker vượt bộ nhớ ảo khả dụng (~7 GB lúc chạy) | Patch cục bộ duy nhất trong `third_party`: `legibility_classifier.py:351` `num_workers=4` thành `num_workers=0` (hàm `run`, chỉ dùng cho inference; lưu ở `third_party/patches/0001-legibility-num-workers-0.patch`). Cách khác: tăng paging file của Windows |
 | 12 | Dữ liệu | Link `sn-jersey` trong README trỏ tới SoccerNet downloader; dữ liệu jersey-2023 nay nằm trên Hugging Face | | Tải trực tiếp `https://huggingface.co/datasets/SoccerNet/SN-Jersey-2023/resolve/main/test.zip` (1,07 GB). `test.zip` đã chứa sẵn `test/test_gt.json` |
 
 Lỗi không chặn (ghi lại để khỏi bận tâm): cảnh báo `apex is not installed` (ViTPose), `pkg_resources is deprecated` (PARSeq), `nn.functional.sigmoid is deprecated`.
@@ -85,3 +85,39 @@ Pipeline chạy hết 9 bước (lọc bóng, reid features, lọc outlier Gauss
 | 1007 | 5 | 5 | 79 | ✓ |
 
 Hai trong ba lỗi đến từ khâu legibility, một lỗi từ STR. Mẫu quá nhỏ để so với con số trong paper; chỉ chứng minh pipeline chạy được trên 1 GPU 6 GB.
+
+## Patch cho third_party
+
+Submodule được pin ở `007d54e` và giữ nguyên. Sửa duy nhất là `legibility_classifier.py:351` `num_workers=4` thành `num_workers=0`
+(lỗi #11, paging file trên Windows), lưu thành `third_party/patches/0001-legibility-num-workers-0.patch`.
+Áp dụng sau khi clone (chạy từ thư mục `jersey-rect/`; thêm `--ignore-whitespace` nếu file bị đổi CRLF trên Windows):
+
+```powershell
+git submodule update --init third_party/jersey-number-pipeline
+git -C third_party/jersey-number-pipeline apply --check --ignore-whitespace ../patches/0001-legibility-num-workers-0.patch
+git -C third_party/jersey-number-pipeline apply --ignore-whitespace ../patches/0001-legibility-num-workers-0.patch
+```
+
+Gỡ patch: thêm `-R` vào lệnh `apply` ở trên. Hai dòng `--check` và `apply` chỉ chạy được khi chưa áp patch.
+
+## Ground truth của demo 10 tracklet
+
+`final_results.json` của pipeline không chứa GT. GT rút gọn cho đúng 10 tracklet đã chạy, trích từ
+`data/SoccerNet/test/test_gt.json` (trong `test.zip`, lỗi #12), nằm ở `reports/logs/S01_koshkina_gt_10tracklets.json`.
+Kiểm tra 7/10 chỉ từ file trong repo (chạy từ `jersey-rect/`):
+
+```powershell
+python -c "import json; p=json.load(open('reports/logs/S01_koshkina_final_results.json')); g=json.load(open('reports/logs/S01_koshkina_gt_10tracklets.json')); print(sum(str(p[k])==str(v) for k,v in g.items()), '/', len(g))"
+```
+
+Kết quả mong đợi: `7 / 10`. Ba tracklet sai: 510, 683, 928.
+
+## Hai nhóm môi trường
+
+| Nhóm | Env | Python / PyTorch | Dùng cho |
+|---|---|---|---|
+| Code jersey-rect (`utils/`, `models/`, `tests/`, `scripts/`) | `jersey-rect` | 3.10, torch >= 2.2 (`requirements.txt`) | toàn bộ code của luận văn, `check_env`, `pytest` |
+| Chỉ cho pipeline gốc Koshkina | `jnr`, `vitpose`, `parseq2`, `centroids` | 3.8 / 3.9, torch 1.9 / 1.13 | chạy demo `main.py` trong `third_party/` |
+
+`reports/logs/S01_check_env.txt` và `S01_pytest.txt` chạy trong env `jersey-rect`. Bản log cũ chạy trong `parseq2`
+(Python 3.9, torch 1.13.1) là env của pipeline gốc nên không dùng để chứng minh `requires-python>=3.10` / `torch>=2.2`.
