@@ -1,7 +1,10 @@
 """Chấm Baseline 1 theo docs/protocol.md từ file dự đoán đã lưu, không chạy lại mô hình.
 
+Đồng thời chép dự đoán từ `outputs/` (không commit) sang `results/predictions/` (commit, protocol 8.3).
+
 python -m baselines.score_baseline1 --split val
 python -m baselines.score_baseline1 --split test
+python -m baselines.score_baseline1 --split val --config configs/baseline1_fixed.yaml
 """
 
 from __future__ import annotations
@@ -15,7 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
-from baselines.koshkina_wrapper import DEFAULT_CONFIG, REPO, load_config, load_tracklets
+from baselines.koshkina_wrapper import DEFAULT_CONFIG, REPO, load_config, load_tracklets, log_path
 from data.soccernet_jersey import ILLEGIBLE, SPLIT_DIR, Tracklet, sample_evenly
 from eval.metrics import (
     bootstrap_ci,
@@ -27,6 +30,8 @@ from eval.metrics import (
 )
 
 PAPER_TEST_ACC = 0.8745  # R06 Bảng 9
+PRED_DIR = REPO / "results" / "predictions"
+PART_BYTES = 1_000_000  # pre-commit chặn file trên 1 MB
 HEIGHT_EDGES = (78.5, 96.5, 113.5)  # protocol mục 5.2
 
 
@@ -120,6 +125,39 @@ def load_predictions(work: Path, seeds: Sequence[int]) -> dict[int, dict[str, in
     }
 
 
+def compact(obj: object) -> str:
+    return json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+
+
+def split_parts(obj: Mapping[str, object], max_bytes: int = PART_BYTES) -> list[dict]:
+    """Chia dict thành các phần, giữ thứ tự; gộp các phần lại được đúng dict ban đầu."""
+    parts: list[dict] = [{}]
+    size = 0
+    for key, value in obj.items():
+        n = len(compact({key: value}).encode("utf-8"))
+        if parts[-1] and size + n > max_bytes:
+            parts.append({})
+            size = 0
+        parts[-1][key] = value
+        size += n
+    return parts
+
+
+def export_predictions(work: Path, name: str, split: str, seeds: Sequence[int], dest: Path) -> None:
+    """Chép nguyên giá trị, chỉ bỏ thụt dòng và chia dự đoán theo frame thành nhiều file."""
+    files = {f"seed{s}": f"predictions_seed{s}" for s in seeds}
+    files |= {f"details_seed{s}": f"details_seed{s}" for s in seeds}
+    objs = {k: json.loads((work / f"{v}.json").read_text("utf-8")) for k, v in files.items()}
+    frames = json.loads((work / "frame_predictions.json").read_text(encoding="utf-8"))
+    objs |= {f"frames_part{i}": part for i, part in enumerate(split_parts(frames), 1)}
+    dest.mkdir(parents=True, exist_ok=True)
+    for old in dest.glob(f"{name}_{split}_frames*.json"):
+        old.unlink()
+    for suffix, obj in objs.items():
+        out = dest / f"{name}_{split}_{suffix}.json"
+        out.write_text(compact(obj) + "\n", encoding="utf-8", newline="\n")
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--split", choices=["val", "test"], required=True)
@@ -140,7 +178,8 @@ def main() -> None:
     if args.split == "test":
         result["paper_accuracy"] = PAPER_TEST_ACC
         result["diff_vs_paper"] = result["accuracy_mean"] - PAPER_TEST_ACC
-    out = REPO / "reports" / "logs" / f"S04_baseline1_{args.split}_metrics.json"
+    export_predictions(work, Path(cfg["output_dir"]).name, args.split, cfg["seeds"], PRED_DIR)
+    out = log_path(cfg, args.split, "metrics")
     text = json.dumps(result, indent=1, ensure_ascii=False)
     out.write_text(text + "\n", encoding="utf-8", newline="\n")
     print(text)

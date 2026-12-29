@@ -1,8 +1,11 @@
 import json
+import sys
+import types
 from pathlib import Path
 
 import pytest
 
+from baselines import koshkina_stages as stages
 from baselines import koshkina_wrapper as kw
 from data.soccernet_jersey import Tracklet
 
@@ -67,6 +70,27 @@ def test_config_pins_author_parameters():
     assert cfg["seeds"] == [0, 1, 2]
 
 
+def test_fixed_config_differs_only_in_bbox():
+    a, b = kw.load_config(), kw.load_config(kw.REPO / "configs" / "baseline1_fixed.yaml")
+    assert b["pose"].pop("bbox") == "per_image"
+    assert a["pose"].pop("bbox") == "author"
+    assert b.pop("reuse_filters_from") == "configs/baseline1.yaml"
+    for cfg in (a, b):
+        cfg.pop("name")
+    assert (a.pop("output_dir"), b.pop("output_dir")) == (
+        "outputs/baseline1",
+        "outputs/baseline1_fixed",
+    )
+    assert a == b
+
+
+def test_log_path_is_separate_per_config():
+    a = kw.log_path({"output_dir": "outputs/baseline1"}, "test", "run")
+    b = kw.log_path({"output_dir": "outputs/baseline1_fixed"}, "test", "run")
+    assert a.name == "S04_baseline1_test_run.json"
+    assert b.name == "S04_baseline1_fixed_test_run.json"
+
+
 def _write(path: Path, obj) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(obj), encoding="utf-8")
@@ -117,4 +141,57 @@ def test_predict_merges_shards_and_ball_seeds(tmp_path, monkeypatch):
 def test_test_split_needs_confirmation(monkeypatch):
     monkeypatch.setattr("sys.argv", ["x", "--split", "test"])
     with pytest.raises(SystemExit, match="một lần"):
+        kw.main()
+
+
+def _finished_filters(source: Path) -> None:
+    _write(source / "ids.json", ["1"])
+    for name in ("balls.done", "balls_seed0.json"):
+        _write(source / "balls" / name, {})
+    for name in ("reid.done", "gauss.done", "legible.done", "legible_scores.json", "legible.json"):
+        _write(source / "shard_000" / name, {})
+    _write(source / "shard_000" / "pose.done", {})
+
+
+def test_reuse_filters_copies_only_stages_before_pose(tmp_path):
+    cfg = {**{k: 1 for k in kw.FILTER_KEYS}, "seeds": [0]}
+    source, work = tmp_path / "a", tmp_path / "b"
+    _finished_filters(source)
+    kw.reuse_filters(cfg, dict(cfg), source, work)
+    assert (work / "shard_000" / "legible.done").is_file()
+    assert not (work / "shard_000" / "pose.done").exists()
+    with pytest.raises(ValueError, match="gaussian"):
+        kw.reuse_filters(cfg, {**cfg, "gaussian": 2}, source, work)
+    (source / "shard_000" / "legible.done").unlink()
+    with pytest.raises(FileNotFoundError):
+        kw.reuse_filters(cfg, dict(cfg), source, tmp_path / "c")
+
+
+@pytest.mark.parametrize(("bbox", "boxes"), [("author", [30, 30, 30]), ("per_image", [10, 20])])
+def test_pose_input_box_seen_by_vitpose(tmp_path, monkeypatch, bbox, boxes):
+    """Bản gốc: mọi ảnh nhận bbox của ảnh cuối. Bản sửa: mỗi ảnh nhận bbox của chính nó."""
+
+    def generate_json(files, out):  # như helpers.generate_json: ann_id không tăng
+        size = {"a": 10, "b": 20, "last": 30}
+        images = [{"id": i, "file_name": f} for i, f in enumerate(files)]
+        anns = [
+            {"id": 0, "image_id": i, "bbox": [0, 0, size[f], size[f]]} for i, f in enumerate(files)
+        ]
+        _write(Path(out), {"images": images, "annotations": anns})
+
+    monkeypatch.setitem(sys.modules, "helpers", types.SimpleNamespace(generate_json=generate_json))
+    _write(tmp_path / "legible.json", {"1": ["a"], "2": ["b"]})
+    stages.pose_input(types.SimpleNamespace(out=str(tmp_path), bbox=bbox, last_image="last"))
+    data = json.loads((tmp_path / "pose_input.json").read_text(encoding="utf-8"))
+    # Như COCO trong pose.py: lấy id annotation theo ảnh, rồi tra annotation theo id.
+    by_id = {a["id"]: a for a in data["annotations"]}
+    seen = [by_id[a["id"]]["bbox"][2] for a in data["annotations"]]
+    assert seen == boxes
+
+
+def test_finished_test_run_cannot_repeat(tmp_path, monkeypatch):
+    monkeypatch.setattr(kw, "log_path", lambda *a: tmp_path / "run.json")
+    _write(tmp_path / "run.json", {"finished": "2026-12-26T07:03:00", "config_sha256": "x"})
+    monkeypatch.setattr("sys.argv", ["x", "--split", "test", "--confirm-test"])
+    with pytest.raises(SystemExit, match="đã chạy"):
         kw.main()

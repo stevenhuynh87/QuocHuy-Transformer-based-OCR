@@ -1,6 +1,8 @@
+import json
+
 import pytest
 
-from baselines.score_baseline1 import frame_number, score
+from baselines.score_baseline1 import export_predictions, frame_number, score, split_parts
 
 
 @pytest.mark.parametrize(
@@ -51,3 +53,27 @@ def test_score_counts_stages_subsets_and_seeds():
     assert o["n_tracklets"] == 3
     assert o["oracle_legible"] == pytest.approx(1 / 2)
     assert o["vote_legible_accuracy"] == pytest.approx(1 / 2)
+
+
+def test_export_predictions_keeps_values(tmp_path):
+    frames = {"1_1.jpg": {"label": "7", "confidence": 0.123456789012345}}
+    objs = {"predictions_seed0": {"1": 7}, "details_seed0": {"1": {"number": 7}}}
+    objs["frame_predictions"] = frames
+    for name, obj in objs.items():
+        (tmp_path / f"{name}.json").write_text(json.dumps(obj, indent=1), encoding="utf-8")
+    dest = tmp_path / "out"
+    export_predictions(tmp_path, "baseline1", "val", [0], dest)
+    got = {p.name: json.loads(p.read_text(encoding="utf-8")) for p in dest.iterdir()}
+    assert got == {
+        "baseline1_val_seed0.json": {"1": 7},
+        "baseline1_val_details_seed0.json": {"1": {"number": 7}},
+        "baseline1_val_frames_part1.json": frames,
+    }
+
+
+def test_split_parts_is_lossless_and_bounded():
+    obj = {f"{i}_1.jpg": {"label": str(i), "confidence": i / 7} for i in range(50)}
+    parts = split_parts(obj, max_bytes=300)
+    assert len(parts) > 1
+    assert all(len(json.dumps(p, separators=(",", ":"))) <= 300 for p in parts)
+    assert [kv for p in parts for kv in p.items()] == list(obj.items())

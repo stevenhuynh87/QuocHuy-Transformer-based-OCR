@@ -1,0 +1,99 @@
+{
+ "split": "test",
+ "config": "baseline1_fixed.yaml",
+ "n": 1211,
+ "accuracy_by_seed": {
+  "0": 0.870355078447564,
+  "1": 0.870355078447564,
+  "2": 0.870355078447564
+ },
+ "accuracy_mean": 0.870355078447564,
+ "accuracy_std": 0.0,
+ "median_seed": 1,
+ "ci95": [
+  0.8513625103220479,
+  0.8885218827415359
+ ],
+ "report": {
+  "n": 1211,
+  "n_legible": 856,
+  "n_illegible": 355,
+  "accuracy": 0.870355078447564,
+  "legible_accuracy": 0.8773364485981309,
+  "illegible_accuracy": 0.8535211267605634,
+  "legibility_accuracy": 0.921552436003303,
+  "legibility_precision": 0.9398843930635838,
+  "legibility_recall": 0.9497663551401869,
+  "legibility_f1": 0.9447995351539802,
+  "legible_wrong_number": 62,
+  "legible_predicted_illegible": 43,
+  "illegible_predicted_number": 52
+ },
+ "no_small": {
+  "n": 1147,
+  "accuracy": 0.8761987794245859
+ },
+ "height_groups": {
+  "1": {
+   "n": 195,
+   "accuracy": 0.8205128205128205
+  },
+  "2": {
+   "n": 247,
+   "accuracy": 0.7773279352226721
+  },
+  "3": {
+   "n": 293,
+   "accuracy": 0.8498293515358362
+  },
+  "4": {
+   "n": 476,
+   "accuracy": 0.9516806722689075
+  }
+ },
+ "stages": {
+  "read": {
+   "n": 800,
+   "correct": 702,
+   "gt_illegible": 45
+  },
+  "no_legible": {
+   "n": 315,
+   "correct": 284,
+   "gt_illegible": 284
+  },
+  "low_votes": {
+   "n": 31,
+   "correct": 19,
+   "gt_illegible": 19
+  },
+  "ball": {
+   "n": 65,
+   "correct": 49,
+   "gt_illegible": 7
+  }
+ },
+ "frame_flow": {
+  "n_frames": 530418,
+  "n_main_subject": 468595,
+  "n_legible": 105169,
+  "n_crops": 105075
+ },
+ "frame_accuracy_read_frames": 0.8435650603335639,
+ "oracle_no_ball": {
+  "n_tracklets": 1146,
+  "n_frames_kept": 105075,
+  "oracle": 0.900523560209424,
+  "oracle_legible": 0.9373433583959899,
+  "oracle_illegible": 0.8160919540229885,
+  "null_oracle": 0.8039441535776614,
+  "null_oracle_legible": 0.7978320802005012,
+  "null_oracle_illegible": 0.8179597701149426,
+  "null_oracle_legible_p95": 0.8120300751879699,
+  "headroom_legible": 0.1395112781954887,
+  "vote_accuracy": 0.8769633507853403,
+  "vote_legible_accuracy": 0.8796992481203008
+ },
+ "paper_accuracy": 0.8745,
+ "diff_vs_paper": -0.004144921552436065
+}

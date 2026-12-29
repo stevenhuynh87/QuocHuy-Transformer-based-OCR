@@ -1,17 +1,22 @@
 # S04: Baseline 1, pipeline Koshkina & Elder (R06)
 
-- **Trạng thái:** xong. Val chạy ngày 25/12/2026; test chạy một lần, từ 22:05 ngày 25/12 đến 07:03 ngày 26/12/2026.
-- **Code:** `baselines/koshkina_wrapper.py`, `baselines/koshkina_stages.py`, `baselines/score_baseline1.py`, `configs/baseline1.yaml`, `scripts/run_baseline.sh`
-- **Protocol:** `docs/protocol.md` v1.1
+- **Trạng thái:** xong. Val chạy ngày 25/12/2026; test chạy một lần, từ 22:05 ngày 25/12 đến 07:03 ngày 26/12/2026. Bản sửa lỗi bbox chạy val và test ngày 29/12/2026 (mục 6).
+- **Code:** `baselines/koshkina_wrapper.py`, `baselines/koshkina_stages.py`, `baselines/score_baseline1.py`, `baselines/compare_baseline1.py`, `configs/baseline1.yaml`, `configs/baseline1_fixed.yaml`, `scripts/run_baseline.sh`
+- **Protocol:** `docs/protocol.md` v1.2
 
 ## 1. Kết quả chính (SoccerNet test, 1.211 tracklet)
 
 | Mục | Giá trị |
 |---|---|
-| Tracklet accuracy, trung bình ± std của 3 seed | **86,71 ± 0,00%** |
+| Tracklet accuracy (3 seed cho cùng kết quả, xem dưới bảng) | **86,71%** |
 | CI 95% (bootstrap 10.000 lần) | 84,81–88,60% |
 | Paper R06 | 87,45% |
 | Chênh lệch so với paper (mục tiêu trong ±3 điểm) | **−0,74 điểm, đạt** |
+
+**Về 3 seed:** Baseline 1 không huấn luyện gì. Seed chỉ đổi 10 ảnh được lấy ngẫu nhiên ở bước lọc bóng, và cả 3 seed ra cùng 1.050/1.211. Vì vậy bảng không ghi "±": độ lệch 0 này không phản ánh biến thiên khi huấn luyện, và không so được với std 3 seed của Baseline 2.
+
+Đây là số tái lập, giữ nguyên code tác giả. Bản sửa lỗi bbox đạt **87,04%** (mục 6). Các mục 2–5 nói về bản tái lập.
+
 Mô hình có dùng luật kích thước để đoán 1 cho tracklet nhỏ (quả bóng), như code gốc.
 
 ## 2. Cách chạy
@@ -28,15 +33,15 @@ Các bước: lọc bóng theo kích thước → đặc trưng Centroid-ReID �
 
 Ngày 28/12/2026 kiểm tra thêm trên 13 tracklet val (101, 150, 902–905, 907, 911, 979, 982, 989, 1003, 1075): chạy `main.py` gốc (chỉ đổi đường dẫn và cách gọi env) và wrapper trên cùng dữ liệu. Danh sách bóng, frame sau lọc Gauss, 469 frame đọc được, 468 crop, nhãn và confidence PARSeq, và 13 số cuối cùng đều trùng tuyệt đối. Wrapper chia lượt 4 tracklet, nên việc chia lượt cũng không đổi kết quả. Do thiếu RAM, `main.py` gốc được chạy làm hai phần (tới hết legibility, rồi từ pose), dùng danh sách bước có sẵn của tác giả. Hàm `helpers.evaluate_results` của tác giả chấm dự đoán test ra cùng số: 1.050/1.211 = 86,71%.
 
-**Lỗi trong code gốc, được giữ nguyên.** `helpers.generate_json` không tăng `ann_id`, nên ở bước pose mọi ảnh dùng chung bbox của ảnh cuối danh sách. Baseline giữ lỗi này để tái lập đúng bản đã công bố. Config có lựa chọn `pose.bbox: per_image` để sửa, nhưng chưa chạy với mô hình nên chưa biết ảnh hưởng tới accuracy.
+**Lỗi trong code gốc, được giữ nguyên.** `helpers.generate_json` không tăng `ann_id`, nên ở bước pose mọi ảnh dùng chung bbox của ảnh cuối danh sách. Baseline giữ lỗi này để tái lập đúng bản đã công bố. Bản sửa lỗi (`pose.bbox: per_image`) được chạy riêng, kết quả ở mục 6.
 
 **Code gốc khác mô tả trong paper ở bước lọc Gauss, cũng được giữ nguyên.** Paper bỏ ảnh xa trung bình hơn N = 3,5 *độ lệch chuẩn*. `gaussian_outliers.py` có tính `th = threshold * std` nhưng không dùng, mà so khoảng cách với đúng số 3,5. Ngoài ra, tracklet có tối đa 2 ảnh không được ghi vào danh sách sau lọc, nên luôn ra −1 (trừ khi bị luật bóng gán 1).
 
 ## 3. Chênh lệch val–test
 
-Val (300 tracklet) chỉ dùng để kiểm tra pipeline và đo chênh lệch, **không phải kết quả**. Val lạc quan vì hai lý do:
+Val (300 tracklet) chỉ dùng để kiểm tra pipeline và đo chênh lệch, **không phải kết quả**. Con số 90,0% là **lạc quan** vì hai lý do:
 
-1. Weights legibility và PARSeq của tác giả được huấn luyện trên SoccerNet train, mà val của dự án tách ra từ đó. Mô hình có thể đã thấy chính các tracklet này.
+1. Weights legibility và PARSeq của tác giả được huấn luyện trên toàn bộ SoccerNet train, trong đó có 300 tracklet val của dự án. Vì vậy Baseline 2 (S05) không bắt đầu từ checkpoint của tác giả, mà fine-tune từ weights PARSeq công khai và chỉ train trên 1.127 tracklet.
 2. 38,0% tracklet val gần trùng một tracklet train (protocol mục 2.1).
 
 | Metric | Val | Test | Val − test |
@@ -74,7 +79,7 @@ Trong ngoặc là số tracklet. Trên test, nhóm 1 được luật bóng kéo 
 
 Tracklet bị coi là bóng (val 18 tracklet, 8.286 frame; test 65 tracklet, 34.129 frame) không đi qua các bước này.
 
-Bước crop làm mất 7,3% frame đọc được ở test, so với 0,9% ở val. Lỗi dùng chung bbox (mục 2) có thể là một nguyên nhân, nhưng chưa kiểm chứng.
+Bước crop làm mất 7,3% frame đọc được ở test, so với 0,9% ở val. Nguyên nhân chính là lỗi dùng chung bbox (mục 2): khi sửa lỗi, tỷ lệ này còn 0,09% ở test và 0,14% ở val (mục 6).
 
 ### Tracklet dừng ở đâu (test)
 
@@ -110,16 +115,42 @@ Mốc null cao vì mỗi tracklet giữ nhiều frame, nên xáo trộn vẫn d�
 
 ## 5. So với paper
 
-86,71% so với 87,45%, thấp hơn 0,74 điểm (khoảng 9 tracklet). Số của paper nằm trong CI 95% của lần chạy này, nên không thể nói hai kết quả khác nhau thật sự. Các nguyên nhân có thể, chưa kiểm chứng cái nào:
+86,71% so với 87,45%, thấp hơn 0,74 điểm (khoảng 9 tracklet). Số của paper nằm trong CI 95% của lần chạy này, nên không thể nói hai kết quả khác nhau thật sự. Các nguyên nhân có thể:
 
-1. Phiên bản thư viện và phần cứng khác máy của tác giả (bốn env dựng lại ở S01).
-2. Checkpoint đã phát hành có thể không trùng checkpoint dùng cho bảng trong bài.
-3. Lỗi dùng chung bbox làm kết quả phụ thuộc vào ảnh cuối danh sách. Wrapper giữ đúng ảnh cuối của cả split, nhưng không có dữ liệu để xác nhận tác giả chạy cùng thứ tự ảnh.
+1. Phiên bản thư viện và phần cứng khác máy của tác giả (bốn env dựng lại ở S01). Chưa kiểm chứng.
+2. Checkpoint đã phát hành có thể không trùng checkpoint dùng cho bảng trong bài. Chưa kiểm chứng.
+3. Lỗi dùng chung bbox làm kết quả phụ thuộc vào ảnh cuối danh sách. Wrapper giữ đúng ảnh cuối của cả split, nhưng không có dữ liệu để xác nhận tác giả chạy cùng thứ tự ảnh. Sửa hẳn lỗi này chỉ đổi accuracy +0,33 điểm (mục 6).
 
 Bước lọc bóng ngẫu nhiên không phải nguyên nhân đáng kể: cả 3 seed cho cùng accuracy.
 
-## 6. File kết quả
+## 6. Bản sửa lỗi bbox (`baseline1_fixed`)
 
-- Dự đoán (không commit, `outputs/` nằm trong `.gitignore`): `outputs/baseline1/{val,test}/predictions_seed{0,1,2}.json`, `details_seed{0,1,2}.json`, `frame_predictions.json`
-- Điểm: `reports/logs/S04_baseline1_{val,test}_metrics.json`
-- Log chạy (commit pipeline, hash config, thời gian từng bước): `reports/logs/S04_baseline1_{val,test}_run.json`
+Cấu hình này chỉ khác bản tái lập ở `pose.bbox: per_image`: mỗi ảnh dùng bbox của chính nó. Lỗi chỉ ảnh hưởng từ bước pose trở đi, nên kết quả lọc bóng, ReID, Gauss và legibility được dùng lại từ bản tái lập. Test chạy một lần, từ 17:00 đến 22:53 ngày 29/12/2026. Cấu hình được thêm theo góp ý trên PR #32, sau khi đã biết kết quả test của bản tái lập.
+
+| | Val, tái lập | Val, sửa lỗi | Test, tái lập | Test, sửa lỗi |
+|---|---:|---:|---:|---:|
+| Frame đọc được bị mất ở bước crop | 247/27.119 (0,91%) | 39/27.119 (0,14%) | 7.702/105.169 (7,32%) | 94/105.169 (**0,09%**) |
+| Tracklet không crop được | 1 | 0 | 7 | 0 |
+| Tracklet đúng | 270/300 | 268/300 | 1.050/1.211 | 1.054/1.211 |
+| Tracklet accuracy | 90,0 | 89,3 | 86,71 | **87,04** |
+| CI 95% | 86,7–93,3 | 85,7–92,7 | 84,81–88,60 | 85,14–88,85 |
+
+So sánh theo cặp trên cùng tracklet (sửa lỗi − tái lập):
+
+| | Val | Test |
+|---|---:|---:|
+| Chênh lệch accuracy (điểm) | −0,67 | +0,33 |
+| CI 95% (bootstrap theo cặp) | −1,67 đến 0,00 | −0,41 đến +1,07 |
+| Sai thành đúng / đúng thành sai | 0 / 2 | 12 / 8 |
+| McNemar p | 0,50 | 0,50 |
+
+- Sửa lỗi gần như xóa hết phần mất crop, nhưng thay đổi accuracy không có ý nghĩa thống kê ở cả hai tập. Cả 3 seed cho cùng kết quả.
+- Accuracy ít đổi dù thêm khoảng 7.600 crop ở test: chỉ 7 tracklet mất hết crop vì lỗi này, các tracklet khác vẫn còn crop để bỏ phiếu.
+- 86,71% vẫn là số tái lập để so với paper. Đề xuất so phương pháp mới với bản sửa lỗi, để phần tăng không lẫn với việc sửa lỗi.
+
+## 7. File kết quả
+
+- Dự đoán (protocol mục 8.3), `results/predictions/baseline1{,_fixed}_{val,test}_*.json`: `seed{0,1,2}` là số áo theo tracklet, `details_seed{0,1,2}` thêm confidence, phiếu và bước dừng, `frames_part*` là dự đoán theo frame, chia nhiều file vì pre-commit chặn file trên 1 MB (gộp các phần lại là đủ). `score_baseline1.py` chép các file này từ `outputs/` (thư mục không commit)
+- Điểm: `reports/logs/S04_baseline1{,_fixed}_{val,test}_metrics.json`
+- So sánh theo cặp hai bản: `reports/logs/S04_baseline1_fixed_vs_baseline1_{val,test}.json`
+- Log chạy (commit pipeline, hash config, thời gian từng bước): `reports/logs/S04_baseline1{,_fixed}_{val,test}_run.json`

@@ -1,0 +1,140 @@
+{
+ "split": "val",
+ "by_seed": {
+  "0": {
+   "n": 300,
+   "accuracy": {
+    "author": 0.9,
+    "per_image": 0.8933333333333333
+   },
+   "diff": -0.006666666666666667,
+   "ci95": [
+    -0.016666666666666666,
+    0.0
+   ],
+   "mcnemar": {
+    "b01": 0,
+    "b10": 2,
+    "p_value": 0.5
+   },
+   "n_changed": 3,
+   "stages": {
+    "author": {
+     "read": 204,
+     "low_votes": 10,
+     "no_crop": 1,
+     "no_legible": 67,
+     "ball": 18
+    },
+    "per_image": {
+     "read": 204,
+     "low_votes": 11,
+     "no_legible": 67,
+     "ball": 18
+    }
+   },
+   "crop_loss": {
+    "author": {
+     "n_legible": 27119,
+     "n_lost": 247,
+     "rate": 0.009108005457428372
+    },
+    "per_image": {
+     "n_legible": 27119,
+     "n_lost": 39,
+     "rate": 0.0014381061248571112
+    }
+   }
+  },
+  "1": {
+   "n": 300,
+   "accuracy": {
+    "author": 0.9,
+    "per_image": 0.8933333333333333
+   },
+   "diff": -0.006666666666666667,
+   "ci95": [
+    -0.016666666666666666,
+    0.0
+   ],
+   "mcnemar": {
+    "b01": 0,
+    "b10": 2,
+    "p_value": 0.5
+   },
+   "n_changed": 3,
+   "stages": {
+    "author": {
+     "read": 204,
+     "low_votes": 10,
+     "no_crop": 1,
+     "no_legible": 67,
+     "ball": 18
+    },
+    "per_image": {
+     "read": 204,
+     "low_votes": 11,
+     "no_legible": 67,
+     "ball": 18
+    }
+   },
+   "crop_loss": {
+    "author": {
+     "n_legible": 27119,
+     "n_lost": 247,
+     "rate": 0.009108005457428372
+    },
+    "per_image": {
+     "n_legible": 27119,
+     "n_lost": 39,
+     "rate": 0.0014381061248571112
+    }
+   }
+  },
+  "2": {
+   "n": 300,
+   "accuracy": {
+    "author": 0.9,
+    "per_image": 0.8933333333333333
+   },
+   "diff": -0.006666666666666667,
+   "ci95": [
+    -0.016666666666666666,
+    0.0
+   ],
+   "mcnemar": {
+    "b01": 0,
+    "b10": 2,
+    "p_value": 0.5
+   },
+   "n_changed": 3,
+   "stages": {
+    "author": {
+     "read": 204,
+     "low_votes": 10,
+     "no_crop": 1,
+     "no_legible": 67,
+     "ball": 18
+    },
+    "per_image": {
+     "read": 204,
+     "low_votes": 11,
+     "no_legible": 67,
+     "ball": 18
+    }
+   },
+   "crop_loss": {
+    "author": {
+     "n_legible": 27119,
+     "n_lost": 247,
+     "rate": 0.009108005457428372
+    },
+    "per_image": {
+     "n_legible": 27119,
+     "n_lost": 39,
+     "rate": 0.0014381061248571112
+    }
+   }
+  }
+ }
+}

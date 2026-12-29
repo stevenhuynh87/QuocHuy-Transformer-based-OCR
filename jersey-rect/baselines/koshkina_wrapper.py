@@ -6,6 +6,9 @@ hoặc hàm gốc trong env riêng của nó; file này chỉ sắp xếp thứ 
     python -m baselines.koshkina_wrapper --split val
     python -m baselines.koshkina_wrapper --split test --confirm-test
 
+Mặc định là bản gốc (`configs/baseline1.yaml`); bản sửa lỗi bbox: thêm
+`--config configs/baseline1_fixed.yaml`.
+
 Khác với `main.py` gốc (không đổi kết quả): chạy trên Python của từng env thay vì `conda run`, chia tracklet thành các lượt để chạy tiếp được khi bị
 ngắt, lưu điểm legibility thô, và đặt seed cho bước lọc bóng (bản gốc không đặt).
 """
@@ -16,6 +19,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -31,7 +35,8 @@ from data.soccernet_jersey import DEFAULT_ROOT, ILLEGIBLE, Tracklet, list_trackl
 REPO = Path(__file__).resolve().parents[1]
 STAGES = Path(__file__).with_name("koshkina_stages.py")
 DEFAULT_CONFIG = REPO / "configs" / "baseline1.yaml"
-TEST_LOG = REPO / "reports" / "logs" / "S04_baseline1_test_run.json"
+# Các phần config quyết định kết quả trước khâu pose, phải trùng nhau mới được dùng lại.
+FILTER_KEYS = ("pipeline", "envs", "gaussian", "legibility", "seeds", "shard_size")
 
 
 @dataclass
@@ -56,6 +61,11 @@ class Prediction:
 def load_config(path: Path | str = DEFAULT_CONFIG) -> dict:
     with open(path, encoding="utf-8") as f:
         return yaml.safe_load(f)
+
+
+def log_path(cfg: dict, split: str, kind: str) -> Path:
+    """`reports/logs/S04_<tên output_dir>_<split>_<run|metrics>.json`, riêng cho từng cấu hình."""
+    return REPO / "reports" / "logs" / f"S04_{Path(cfg['output_dir']).name}_{split}_{kind}.json"
 
 
 def _read(path: Path):
@@ -90,6 +100,27 @@ def make_shards(ids: Sequence[str], size: int) -> list[list[str]]:
         raise ValueError("shard_size phải >= 1")
     ordered = sorted(ids, key=int)
     return [ordered[i : i + size] for i in range(0, len(ordered), size)]
+
+
+def reuse_filters(cfg: dict, source_cfg: dict, source: Path, work: Path) -> None:
+    """Chép kết quả các khâu trước pose (balls, reid, gauss, legible) từ lần chạy `source`."""
+    diff = [k for k in FILTER_KEYS if cfg[k] != source_cfg[k]]
+    if diff:
+        raise ValueError(f"Không dùng lại được khâu lọc, config khác ở: {diff}")
+    if not (source / "ids.json").is_file():
+        raise FileNotFoundError(f"Chưa có kết quả ở {source}")
+    names = ["reid.done", "gauss.done", "legible_scores.json", "legible.json", "legible.done"]
+    files = [source / "ids.json", source / "balls" / "balls.done"]
+    files += [source / "balls" / f"balls_seed{s}.json" for s in cfg["seeds"]]
+    files += [d / n for d in sorted(source.glob("shard_*")) for n in names]
+    missing = [str(f) for f in files if not f.is_file()]
+    if missing:
+        raise FileNotFoundError(f"Lần chạy nguồn chưa xong, thiếu: {missing[:5]}")
+    for f in files:
+        dest = work / f.relative_to(source)
+        if not dest.exists():
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(f, dest)
 
 
 def last_legible_image(legible: dict[str, list[str]]) -> str | None:
@@ -331,25 +362,31 @@ def main() -> None:
     cfg = load_config(args.config)
     sha = hashlib.sha256(args.config.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
+    run_log = log_path(cfg, args.split, "run")
     if args.split == "test":
         if not args.confirm_test:
             sys.exit(
-                "Protocol mục 8: test chỉ chạy một lần. Thêm --confirm-test nếu đã chốt config."
+                "Protocol mục 8: mỗi cấu hình chạy test một lần. "
+                "Thêm --confirm-test nếu đã chốt config."
             )
-        if TEST_LOG.exists():
-            log = _read(TEST_LOG)
+        if run_log.exists():
+            log = _read(run_log)
             if log.get("finished") or log["config_sha256"] != sha:
-                sys.exit(f"Test đã chạy, xem {TEST_LOG}")
+                sys.exit(f"Test đã chạy, xem {run_log}")
 
     work = REPO / cfg["output_dir"] / args.split
     pipe = KoshkinaPipeline(cfg, work)
     started = datetime.now().isoformat(timespec="seconds")
     run = {"split": args.split, "config": args.config.name, "config_sha256": sha}
     run |= {"started": started, "finished": None, **pipe.provenance()}
-    log_path = REPO / "reports" / "logs" / f"S04_baseline1_{args.split}_run.json"
-    if log_path.exists():  # chạy tiếp sau khi bị ngắt: giữ giờ bắt đầu cũ
-        run["started"] = _read(log_path)["started"]
-    _write(run, log_path)
+    if cfg.get("reuse_filters_from"):
+        source_cfg = load_config(REPO / cfg["reuse_filters_from"])
+        source = REPO / source_cfg["output_dir"] / args.split
+        reuse_filters(cfg, source_cfg, source, work)
+        run["reused_filters_from"] = f"{source_cfg['output_dir']}/{args.split}"
+    if run_log.exists():  # chạy tiếp sau khi bị ngắt: giữ giờ bắt đầu cũ
+        run["started"] = _read(run_log)["started"]
+    _write(run, run_log)
 
     preds = pipe.predict(load_tracklets(args.split))
     for seed, by_id in preds.items():
@@ -360,7 +397,7 @@ def main() -> None:
     for done in work.glob("*/*.done"):
         seconds[done.stem] = round(seconds.get(done.stem, 0) + _read(done)["seconds"], 1)
     run |= {"finished": datetime.now().isoformat(timespec="seconds"), "stage_seconds": seconds}
-    _write(run, log_path)
+    _write(run, run_log)
     print(f"Xong {args.split}: {work}", flush=True)
 
 
