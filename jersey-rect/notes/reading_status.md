@@ -18,7 +18,7 @@ Cập nhật: 03/12/2026 (S02).
 | R07 | `grad2025single` | CVPRW 2025 | CVPRW 2025 | V | | |
 | R08 | `cioppa2024soccernet2023` | Sports Engineering 27, 2024 | chỉ arXiv | V | | **Sửa:** bản chính thức là bài tạp chí Sports Engineering 2024 |
 | R09 | `cioppa2024soccernet2024` | arXiv 2024 | arXiv | V | | Chưa thấy bản đăng chính thức |
-| R10 | `golovkin2025broadcast` | CVPRW 2025 | chỉ arXiv | V | | **Sửa:** đã đăng CVPRW 2025 |
+| R10 | `golovkin2025broadcast` | CVPRW 2025 | chỉ arXiv | V | `notes/R10.md` | **Sửa:** đã đăng CVPRW 2025 |
 | R11 | `yang2025soccermaster` | CVPR 2026 | arXiv | V | | **Sửa:** đã đăng CVPR 2026, tr. 21549–21560 |
 | R12 | `shi2017crnn` | IEEE TPAMI 39(11), 2017 | TPAMI 2017 | K → V | `notes/R12.md` | |
 | R13 | `shi2016rare` | CVPR 2016 | CVPR 2016 | K → V | | |
@@ -26,9 +26,9 @@ Cập nhật: 03/12/2026 (S02).
 | R15 | `luo2019moran` | Pattern Recognition 90, 2019 | PR 2019 | K → V | | |
 | R16 | `baek2019wrong` | ICCV 2019 | ICCV 2019 | K → V | `notes/R16.md` | |
 | R17 | `bautista2022parseq` | ECCV 2022 | ECCV 2022 | V | `notes/R17.md` | |
-| R18 | `fang2021abinet` | CVPR 2021 | CVPR 2021 | K → V | | |
-| R19 | `atienza2021vitstr` | ICDAR 2021 | ICDAR 2021 | K → V | | |
-| R20 | `li2023trocr` | AAAI 2023 | AAAI 2023 | K → V | | Bản arXiv năm 2021 |
+| R18 | `fang2021abinet` | CVPR 2021 | CVPR 2021 | K → V | `notes/R18.md` | |
+| R19 | `atienza2021vitstr` | ICDAR 2021 | ICDAR 2021 | K → V | `notes/R19.md` | |
+| R20 | `li2023trocr` | AAAI 2023 | AAAI 2023 | K → V | `notes/R20.md` | Bản arXiv năm 2021 |
 | R21 | `du2022svtr` | IJCAI 2022 | IJCAI 2022 | K → V | | |
 | R22 | `jaderberg2015stn` | NeurIPS 2015 | NeurIPS 2015 | K → V | | |
 | R23 | `bookstein1989tps` | IEEE TPAMI 11(6), 1989 | TPAMI 1989 | K → V | | |

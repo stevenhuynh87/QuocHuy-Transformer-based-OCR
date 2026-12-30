@@ -1,0 +1,97 @@
+{
+ "split": "val",
+ "config": "baseline1_fixed.yaml",
+ "n": 300,
+ "accuracy_by_seed": {
+  "0": 0.8933333333333333,
+  "1": 0.8933333333333333,
+  "2": 0.8933333333333333
+ },
+ "accuracy_mean": 0.8933333333333332,
+ "accuracy_std": 0.0,
+ "median_seed": 1,
+ "ci95": [
+  0.8566666666666667,
+  0.9266666666666666
+ ],
+ "report": {
+  "n": 300,
+  "n_legible": 222,
+  "n_illegible": 78,
+  "accuracy": 0.8933333333333333,
+  "legible_accuracy": 0.9054054054054054,
+  "illegible_accuracy": 0.8589743589743589,
+  "legibility_accuracy": 0.9266666666666666,
+  "legibility_precision": 0.9504504504504504,
+  "legibility_recall": 0.9504504504504504,
+  "legibility_f1": 0.9504504504504504,
+  "legible_wrong_number": 10,
+  "legible_predicted_illegible": 11,
+  "illegible_predicted_number": 11
+ },
+ "no_small": {
+  "n": 282,
+  "accuracy": 0.9078014184397163
+ },
+ "height_groups": {
+  "1": {
+   "n": 69,
+   "accuracy": 0.7681159420289855
+  },
+  "2": {
+   "n": 66,
+   "accuracy": 0.9242424242424242
+  },
+  "3": {
+   "n": 85,
+   "accuracy": 0.9176470588235294
+  },
+  "4": {
+   "n": 80,
+   "accuracy": 0.95
+  }
+ },
+ "stages": {
+  "read": {
+   "n": 204,
+   "correct": 189,
+   "gt_illegible": 8
+  },
+  "low_votes": {
+   "n": 11,
+   "correct": 6,
+   "gt_illegible": 6
+  },
+  "no_legible": {
+   "n": 67,
+   "correct": 61,
+   "gt_illegible": 61
+  },
+  "ball": {
+   "n": 18,
+   "correct": 12,
+   "gt_illegible": 3
+  }
+ },
+ "frame_flow": {
+  "n_frames": 150267,
+  "n_main_subject": 133719,
+  "n_legible": 27119,
+  "n_crops": 27080
+ },
+ "frame_accuracy_read_frames": 0.9315048183839881,
+ "oracle_no_ball": {
+  "n_tracklets": 282,
+  "n_frames_kept": 27080,
+  "oracle": 0.9113475177304965,
+  "oracle_legible": 0.9468599033816425,
+  "oracle_illegible": 0.8133333333333334,
+  "null_oracle": 0.8001418439716312,
+  "null_oracle_legible": 0.7953623188405798,
+  "null_oracle_illegible": 0.8133333333333331,
+  "null_oracle_legible_p95": 0.8260869565217391,
+  "headroom_legible": 0.15149758454106266,
+  "vote_accuracy": 0.9078014184397163,
+  "vote_legible_accuracy": 0.9130434782608695
+ }
+}

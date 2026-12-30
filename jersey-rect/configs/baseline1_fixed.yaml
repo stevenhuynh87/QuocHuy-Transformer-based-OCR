@@ -1,0 +1,33 @@
+# Baseline 1 đã sửa lỗi bbox: chỉ khác configs/baseline1.yaml ở `pose.bbox: per_image`.
+# Weights và mọi tham số khác giữ nguyên, không tune. Thêm theo góp ý của thầy trên PR #32.
+name: baseline1_koshkina_fixed
+pipeline:
+  # Thư mục pipeline đã có weights. Biến môi trường KOSHKINA_PIPELINE_DIR (nếu đặt) được ưu tiên.
+  dir: third_party/jersey-number-pipeline
+  commit: 007d54e5530a66616ed5081ca35e0028b36aadb5
+envs:
+  # Biến môi trường CONDA_ENVS_DIR (nếu đặt) được ưu tiên.
+  root: C:/Users/PC/miniforge3/envs
+  main: jnr
+  reid: centroids
+  pose: vitpose
+  str: parseq2
+gaussian: {threshold: 3.5, rounds: 3} # R06: N = 3,5, K = 3
+legibility:
+  model: models/legibility_resnet34_soccer_20240215.pth
+  arch: resnet34
+  threshold: 0.5
+pose:
+  config: configs/body/2d_kpt_sview_rgb_img/topdown_heatmap/coco/ViTPose_huge_coco_256x192.py
+  checkpoint: checkpoints/vitpose-h.pth
+  # author: giữ lỗi của code gốc, mọi ảnh dùng chung bbox của ảnh cuối danh sách.
+  # per_image: mỗi ảnh dùng bbox của chính nó.
+  bbox: per_image
+str:
+  checkpoint: models/parseq_epoch=24-step=2575-val_accuracy=95.6044-val_NED=96.3255.ckpt
+combine: {use_bias: true} # ngưỡng tổng (1) và lọc confidence (0,2) nằm trong helpers.py của tác giả
+seeds: [0, 1, 2] # chỉ bước lọc bóng có ngẫu nhiên (chọn 10 ảnh mỗi tracklet)
+shard_size: 50 # số tracklet mỗi lượt, để chạy tiếp được khi bị ngắt; không đổi kết quả
+output_dir: outputs/baseline1_fixed
+# bbox chỉ ảnh hưởng từ khâu pose, nên dùng lại lọc bóng, ReID, Gauss và legibility của bản gốc.
+reuse_filters_from: configs/baseline1.yaml
